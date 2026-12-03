@@ -1,10 +1,11 @@
 from fastapi import HTTPException, APIRouter,Depends
-from dependecis import sessao, VerificarTokenUsuario, CriarAccessToken, CriarRefreshToken
-from database import Usuario
+from dependecis import sessao, VerificarTokenUsuario, CriarAccessToken, CriarRefreshToken, VerificarTokenInstrutor
+from database import Usuario, Instrutor
 from models import UsuarioEntrada, AlterarPerfil
 from config import bcrypt_context
 from fastapi.security import OAuth2PasswordRequestForm
 from verifications import VerificarExcluir
+from sqlalchemy import func
 
 user_router = APIRouter(tags=["user"])
 
@@ -15,6 +16,16 @@ async def  ListarUsuarios(session = Depends(sessao)):
     return usuarios
 
 @user_router.get("/usuario/", status_code=200)
+async def BuscarUsuario(nome: str, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
+    if instrutor:
+        raise HTTPException(status_code=404, detail="Acesso negado, realize o login!")
+
+    user = session.query(Usuario).filter(func.lower(Usuario.nome).contains(nome.lower())).all()
+
+    if not user:
+        return("Nenhum usuario encontrado")
+    else:
+        return user
 
 @user_router.post("/usuario", status_code=200)
 async def Cadastro(dados: UsuarioEntrada, session= Depends(sessao)):

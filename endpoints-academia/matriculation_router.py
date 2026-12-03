@@ -2,7 +2,7 @@ from fastapi import Depends, HTTPException, APIRouter
 from database import Matricula, Usuario, Instrutor
 from models import MatriculaEntrada, AltrarMatricula
 from dependecis import sessao, VerificarTokenInstrutor, VerificarTokenUsuarioOuInstrutor, VerificarTokenUsuario
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone, timedelta, date
 from dateutil.relativedelta import relativedelta
 from verifications import VerificarMatricula
 
@@ -87,17 +87,34 @@ async def Renovar(id: int, instrutor: Instrutor = Depends(VerificarTokenInstruto
     return matricula
 
 @matriculation_router.patch("/matriculation/{user.id_usuario}")
-async def AlterarMatricula(dados: MatriculaEntrada, user: Usuario = Depends(VerificarTokenUsuario), session = Depends(sessao)):
-    if  
+async def Vencimento(id: int, user: Usuario = Depends(VerificarTokenUsuarioOuInstrutor), session = Depends(sessao)):
+    matricula = VerificarMatricula(id, session)
+    diasrestantes = (matricula.datavencimento - date.today()).days
+
+    if not user:
+        raise HTTPException(status_code=409, detail="Token inválido!")
+
+    if matricula.datapagamento == None:
+        if date.today() > matricula.datapagamento:
+            matricula.status = "Vencido"
+
+    elif matricula.datapagamento > matricula.datavencimento:
+        matricula.status = "Vencido"
+
+    elif 5>= diasrestantes > 0:
+        matricula.status = "Vencendo"
+
+    return matricula
 
 @matriculation_router.post("/matriculation/{matricula.id_usuario}/Alterarstutas", status_code=200)
-async def Desativarconta(matricula: Matricula, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
+async def Desativarconta(id: int, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
+    matircula = VerificarMatricula(id, session)
     if not instrutor:
         raise HTTPException(status_code=404, detail="Acesso negado")
 
-    matricula.status("Cancelado")
+    matircula.status("Cancelado")
 
-    return matricula
+    return matircula
 
 
 @matriculation_router.delete("/matriculation/{id}/Excluir", status_code=200)

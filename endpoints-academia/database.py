@@ -33,7 +33,7 @@ class Usuario(Base):
     avaliacaofisica = relationship(
         "AvaliacaoFisica",
         back_populates= "usuario",
-        cascade= all
+        cascade= "all"
     )
 
 
@@ -189,7 +189,7 @@ class Matricula(Base):
         self.data_vencimento = data_vencimento
         self.status = status
 
-class AvalaicaoFisica(Base):
+class AvaliacaoFisica(Base):
     __tablename__ = "avaliacaofisica"
 
     id = Column("id", Integer, primary_key=True, autoincrement=True)
@@ -198,20 +198,26 @@ class AvalaicaoFisica(Base):
     gorduracorporal = Column("gorduracorporal", Float, nullable=True)
     imc = Column("imc", Float, nullable= True)
     fcrepouso = Column("fceposuo", Integer, nullable=True)
-    bracoesquerdo = Column("bracoesquerdo", Float, default= "--")
-    bracodireito = Column("bracodireito", Float, default="--")
-    cintura = Column("cintura", Float, default="--")
-    abdomen = Column("abdomen", Float, default="--")
-    quadril = Column("quadril", Float, default="--")
-    coxaesquerda = Column("coxaesquerda", Float, default="--")
-    coxadireita = Column("coxadireita", Float, default="--")
-    panturrilhaesquerda = Column("panturrilhaesquerda", Float, default="--")
-    panturrilhadireita = Column("panturrilhadireita", Float, default="--")
+    bracoesquerdo = Column("bracoesquerdo", Float, default= 0)
+    bracodireito = Column("bracodireito", Float, default=0)
+    cintura = Column("cintura", Float, default=0)
+    abdomen = Column("abdomen", Float, default=0)
+    quadril = Column("quadril", Float, default=0)
+    coxaesquerda = Column("coxaesquerda", Float, default=0)
+    coxadireita = Column("coxadireita", Float, default=0)
+    panturrilhaesquerda = Column("panturrilhaesquerda", Float, default=0)
+    panturrilhadireita = Column("panturrilhadireita", Float, default=0)
     id_usuario = Column("id_usuario", Integer, ForeignKey("usuario.id"), nullable= True)
 
     usuario = relationship(
         "Usuario",
         back_populates="avaliacaofisica"
+    )
+
+    avaliacaofisica_problemafisico = relationship(
+        "AvaliacaoFisica_ProblemaFisico",
+        back_populates= "avaliacaofisica",
+        cascade= "all"
     )
 
     def __init__(self, resumo, peso, gorduracorporal, imc, fcrepouso, bracoesquerdo, bracodireito, cintura, abdomen, quadril, coxaesquerda, coxadireita, panturrilhaesquerda, panturrilhadireita, id_usuario):
@@ -230,6 +236,20 @@ class AvalaicaoFisica(Base):
         self.panturrilhaesquerda = panturrilhaesquerda
         self.panturrilhadireita = panturrilhadireita
         self.id_usuario = id_usuario
+
+class ProblemaFisico(Base):
+    __tablename__ = "problemafiscio"
+
+    id = Column("id", Integer, primary_key=True, autoincrement=True)
+    descricao = Column("descricao", String, nullable=True)
+
+    avaliacaofisica_problemafisico = relationship(
+        "AvaliacaoFisica_ProblemaFisico",
+        back_populates= "problemafisico",
+    )
+
+    def __init__(self, descricao):
+        self.descricao = descricao
 
 
 class Treino_Exercicio(Base):
@@ -296,5 +316,21 @@ class Alteracao_Treino (Base):
         self.id_treino = id_treino
         self.id_instrutor = id_instrutor
 
+class AvaliacaoFisica_ProblemaFisico(Base):
+    __tablename__ = "avaliacaofisica_problemafisico"
+
+    id = Column("id", Integer, primary_key=True, autoincrement=True)
+    id_avaliacaofisica = Column("id_avaliacaofisica", Integer, ForeignKey("avaliacaofisica.id"), nullable=True)
+    id_problemafisico = Column("problemafisico", Integer, ForeignKey("problemafiscio.id"), nullable=True)
+
+    avaliacaofisica = relationship(
+        "AvaliacaoFisica",
+        back_populates="avaliacaofisica_problemafisico"
+    )
+
+    problemafisico = relationship(
+        "ProblemaFisico",
+        back_populates="avaliacaofisica_problemafisico"
+    )    
 
 Base.metadata.create_all(bind=db)
