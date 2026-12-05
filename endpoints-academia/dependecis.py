@@ -1,11 +1,12 @@
 from sqlalchemy.orm import sessionmaker
-from database import db
+from models import db
 from fastapi import Depends, HTTPException
-from database import Usuario, Instrutor
+from models import Usuario, Instrutor
 from jose import jwt, JWTError
 from datetime import datetime, timedelta, timezone
 from dateutil.relativedelta import relativedelta
 from config import ALGORITHM, ACESS_TOKEN_EXPIREM, SECRET_KEY, oauth2_instrutor, oauth2_usuario
+from verifications import VerificarUsuario, VerificarInstrutor
 
 
 def sessao():
@@ -16,20 +17,22 @@ def sessao():
     finally:
         session.close()
 
-def CriarAccessToken(id_usuario):
+def CriarAccessToken(id_usuario, tipo):
     dataexpericao = datetime.now(timezone.utc) + timedelta(minutes= ACESS_TOKEN_EXPIREM)
     dicinfo={
         "sub" : str(id_usuario),
+        "tipo": tipo,
         "exp": dataexpericao
     }
     tokenaccess = jwt.encode(dicinfo, SECRET_KEY, ALGORITHM)
 
     return tokenaccess
 
-def CriarRefreshToken(id_usuario):
+def CriarRefreshToken(id_usuario, tipo):
     dataexpericao = datetime.now(timezone.utc) + relativedelta(months= 3)
     dictinfo={
         "sub" : str(id_usuario),
+        "tipo": tipo,
         "exp": dataexpericao
     }
     tokenrefresh = jwt.encode(dictinfo, SECRET_KEY, ALGORITHM)
@@ -57,6 +60,7 @@ def VerificarTokenInstrutor(token: str = Depends(oauth2_instrutor), session = De
     try:
         dictinfo = jwt.decode(token, SECRET_KEY, ALGORITHM)
         id_usuario = int(dictinfo.get("sub"))
+        
     except JWTError:
         raise HTTPException(status_code=401, detail="Acesso negado!")
 
@@ -68,22 +72,31 @@ def VerificarTokenInstrutor(token: str = Depends(oauth2_instrutor), session = De
 
     return instructor
 
-def VerificarTokenUsuarioOuInstrutor(token: str = Depends(oauth2_usuario), session = Depends(sessao)):
+def VerificarTokenUsuarioOuInstrutor(token_usuario: str = Depends(oauth2_usuario), token_instrutor: str = Depends(oauth2_instrutor) ,session = Depends(sessao)):
+    token = token_instrutor or token_usuario
+
+    if not token:
+        raise HTTPException(status_code=400, detail="Acesso negado!")
+
     try: 
         dictinfo = jwt.decode(token, SECRET_KEY, algorithms=ALGORITHM)
 
-        id_usuario = int(dictinfo.get("sub"))
+        id = int(dictinfo.get("sub"))
+        tipo = (dictinfo.get("tipo"))
+
     except (JWTError, TypeError, ValueError):
         raise HTTPException(status_code=401, detail="Acesso negado!")
 
-    user = session.query(Usuario).filter(Usuario.id == id_usuario)
+    if tipo == "usuario":
+        user = VerificarUsuario(id, session)
 
-    if user:
-        return user
+        if user:
+            return user
 
-    instructor = session.query(Instrutor).filter(Instrutor.id == id_usuario)
+    elif instructor:
+        instructor = VerificarInstrutor(id, session)
 
-    if instructor:
-        return instructor
+        if instructor:
+            return instructor
 
     raise HTTPException(status_code=404, detail="Usuario ou instrutor não encontrado!")

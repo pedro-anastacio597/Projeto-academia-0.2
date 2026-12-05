@@ -16,9 +16,11 @@ bcrypt_context = CryptContext(
 )
  
 oauth2_usuario = OAuth2PasswordBearer(
-    tokenUrl="/usuario/login"
+    tokenUrl="/usuario/login",
+    scheme_name="OAuth2Usuario"
 )
 
 oauth2_instrutor = OAuth2PasswordBearer(
-    tokenUrl="/instrutor/login"
+    tokenUrl="/instrutor/login",
+    scheme_name="OAuth2Instrutor"
 )

@@ -1,6 +1,6 @@
 from fastapi import HTTPException, Depends, APIRouter
 from dependecis import sessao
-from database import Plano
+from schemas import Plano
 from models import PlanoEntrada
 
 plan_router = APIRouter(tags=["plan"])

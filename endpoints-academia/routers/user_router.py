@@ -1,20 +1,52 @@
 from fastapi import HTTPException, APIRouter,Depends
-from dependecis import sessao, VerificarTokenUsuario, CriarAccessToken, CriarRefreshToken
-from database import Usuario
-from models import UsuarioEntrada, AlterarPerfil
+from dependecis import sessao, VerificarTokenUsuario, CriarAccessToken, CriarRefreshToken, VerificarTokenUsuarioOuInstrutor, VerificarTokenInstrutor
+from models import Usuario, Instrutor
+from schemas import UsuarioEntrada, AlterarPerfil
 from config import bcrypt_context
 from fastapi.security import OAuth2PasswordRequestForm
-from verifications import VerificarExcluir
 
 user_router = APIRouter(tags=["user"])
 
 @user_router.get("/usuarios", status_code=200)
-async def  ListarUsuarios(session = Depends(sessao)):
+async def  ListarUsuarios(intrustor: Instrutor = Depends(VerificarTokenInstrutor) ,session = Depends(sessao)):   
     usuarios = session.query(Usuario).all()
 
     return usuarios
 
 @user_router.get("/usuario/", status_code=200)
+async def BuscarUsuario(nome: str = None, email: str =None, telefone: str = None, sexo: str = None, cpf: str = None, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
+    filtros = []
+
+    if nome:
+        filtros.append(Usuario.nome.ilike(f"%{nome}%"))
+
+    if email:
+        filtros.append(Usuario.email == email)
+
+    if telefone:
+        filtros.append(Usuario.telefone == telefone)
+
+    if sexo:
+        filtros.append(Usuario.sexo == sexo)
+
+    if cpf:
+        filtros.append(Usuario.cpf == cpf)
+
+    if not filtros:
+        raise HTTPException(
+            status_code=400,
+            detail="Informe pelo menos um atributo para realizar a busca!"
+        )
+
+    resultado = session.query(Usuario).filter(*filtros).all()
+    
+    if not resultado:
+        raise HTTPException(
+            status_code=404,
+            detail="Nenhum usuario encontrado!"
+        )
+
+    return resultado
 
 @user_router.post("/usuario", status_code=200)
 async def Cadastro(dados: UsuarioEntrada, session= Depends(sessao)):
@@ -43,8 +75,8 @@ async def Login(formlogin: OAuth2PasswordRequestForm = Depends(), session= Depen
     elif not bcrypt_context.verify(formlogin.password, user.senha):
         raise HTTPException(404, "email ou senha errado!")
 
-    accesstoken = CriarAccessToken(user.id)
-    refreshtoken = CriarRefreshToken(user.id)
+    accesstoken = CriarAccessToken(user.id, "usuario")
+    refreshtoken = CriarRefreshToken(user.id, "usuario")
 
     return {
         "access_token": accesstoken,
@@ -52,11 +84,11 @@ async def Login(formlogin: OAuth2PasswordRequestForm = Depends(), session= Depen
         "token_type": "Bearer"
     }
 
-@user_router.patch("/usuario/{user.id}/perfil", status_code=200)
+@user_router.patch("/usuario/perfil", status_code=200)
 async def EditarPerfil(dados: AlterarPerfil, senhaautual: str | None = None, user: Usuario = Depends(VerificarTokenUsuario), session = Depends(sessao)):
 
-    if user.id != id:
-        raise HTTPException(status_code=401, detail="Acesso negado")
+    if not user:
+        raise HTTPException(status_code=400, detail="Acesso negado")
 
     alteracoes = dados.model_dump(exclude_unset=True)
 
@@ -75,17 +107,32 @@ async def EditarPerfil(dados: AlterarPerfil, senhaautual: str | None = None, use
     return user
 
 @user_router.delete("/usuario/{id}/deletarperfil", status_code=200)
-async def ExcluirUsuario(id: int, user: Usuario= Depends(VerificarTokenUsuario), session = Depends(sessao)):
-
-    if user.id != id:
-        raise HTTPException(404, "Não é possível realizar a ação!")
-
+async def ExcluirUsuario(id: int, user: Usuario= Depends(VerificarTokenUsuarioOuInstrutor), session = Depends(sessao)):
     u = session.query(Usuario).filter(Usuario.id == id).first()
+
+    if isinstance(user, Usuario):
+        if user.id != id:
+            raise HTTPException(status_code=400, detail="Acesso negado")
+
+    elif isinstance(user,Instrutor):
+        if not user.administrador:
+            raise HTTPException(status_code=404, detail="Acesso negado")
+
+    try:
+        session.delete(u)
+        session.commit()
+
+    except Exception:
+        session.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="Erro ao excluir usuário!"
+        )
 
     session.delete(u)
     session.commit()
 
-    return("usuário excluído com sucesso!")
+    return{"usuário excluído com sucesso!"}
 
 
 @user_router.get("/refresh", status_code=200)

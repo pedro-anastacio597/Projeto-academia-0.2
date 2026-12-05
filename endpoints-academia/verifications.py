@@ -1,5 +1,5 @@
 from fastapi import HTTPException
-from database import Instrutor, Usuario, Treino, Exercicio, Treino_Exercicio, Matricula
+from models import Instrutor, Usuario, Treino, Exercicio, Treino_Exercicio, Matricula, Series
 
 def VerificarExcluir(id: int, instrutor: Instrutor | None = None, user: Usuario | None = None):
     if instrutor:
@@ -26,11 +26,26 @@ def VerificarExercicio(id, session):
     return exercicio
 
 def VerificarTreinoExercicio(id_treino, id_exercicio, session):
-    treinoexercicio = session.query(Treino_Exercicio).filter(Treino_Exercicio.id == id_treino, Treino_Exercicio.id == id_exercicio)
+    treinoexercicio = session.query(Treino_Exercicio).filter(Treino_Exercicio.id == id_treino, Treino_Exercicio.id == id_exercicio).first()
 
     return treinoexercicio
 
 def VerificarMatricula(id, session):
-    matricula = session.query(Matricula).filter(Matricula.id == id)
+    matricula = session.query(Matricula).filter(Matricula.id == id).first()
 
     return matricula
+
+def VerificarUsuario(id, session):
+    usuario = session.query(Usuario).filter(Usuario.id == id).first()
+
+    return usuario
+
+def VerificarInstrutor(id, session):
+    instrutor = session.query(Instrutor).filter(Instrutor.id == id).first()
+
+    return instrutor
+
+def VerificarSerie(id, session):
+    serie = session.query(Series).filter(Series.id == id).first()
+    
+    return serie
