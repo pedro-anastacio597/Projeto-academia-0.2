@@ -1,9 +1,19 @@
 from fastapi import HTTPException, APIRouter,Depends
+<<<<<<< HEAD:endpoints-academia/routers/user_router.py
 from dependecis import sessao, VerificarTokenUsuario, CriarAccessToken, CriarRefreshToken, VerificarTokenUsuarioOuInstrutor, VerificarTokenInstrutor
 from models import Usuario, Instrutor
 from schemas import UsuarioEntrada, AlterarPerfil
 from config import bcrypt_context
 from fastapi.security import OAuth2PasswordRequestForm
+=======
+from dependecis import sessao, VerificarTokenUsuario, CriarAccessToken, CriarRefreshToken, VerificarTokenInstrutor
+from database import Usuario, Instrutor
+from models import UsuarioEntrada, AlterarPerfil
+from config import bcrypt_context
+from fastapi.security import OAuth2PasswordRequestForm
+from verifications import VerificarExcluir
+from sqlalchemy import func
+>>>>>>> 5c87bdd5d8f16500cd9fa3893897a44149e5b900:endpoints-academia/user_router.py
 
 user_router = APIRouter(tags=["user"])
 
@@ -14,6 +24,7 @@ async def  ListarUsuarios(intrustor: Instrutor = Depends(VerificarTokenInstrutor
     return usuarios
 
 @user_router.get("/usuario/", status_code=200)
+<<<<<<< HEAD:endpoints-academia/routers/user_router.py
 async def BuscarUsuario(nome: str = None, email: str =None, telefone: str = None, sexo: str = None, cpf: str = None, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
     filtros = []
 
@@ -47,6 +58,18 @@ async def BuscarUsuario(nome: str = None, email: str =None, telefone: str = None
         )
 
     return resultado
+=======
+async def BuscarUsuario(nome: str, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
+    if instrutor:
+        raise HTTPException(status_code=404, detail="Acesso negado, realize o login!")
+
+    user = session.query(Usuario).filter(func.lower(Usuario.nome).contains(nome.lower())).all()
+
+    if not user:
+        return("Nenhum usuario encontrado")
+    else:
+        return user
+>>>>>>> 5c87bdd5d8f16500cd9fa3893897a44149e5b900:endpoints-academia/user_router.py
 
 @user_router.post("/usuario", status_code=200)
 async def Cadastro(dados: UsuarioEntrada, session= Depends(sessao)):
