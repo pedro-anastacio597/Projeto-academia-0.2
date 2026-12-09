@@ -12,15 +12,22 @@ REFRESH_TOKEN_EXPIREM = int(os.getenv("REFRESH_TOKEN_EXPIREM"))
 
 bcrypt_context = CryptContext(
     schemes=["bcrypt"],
-    deprecated="auto"
+    deprecated="auto",
 )
  
 oauth2_usuario = OAuth2PasswordBearer(
     tokenUrl="/usuario/login",
-    scheme_name="OAuth2Usuario"
+    scheme_name="OAuth2Usuario",
+    auto_error=False
 )
 
 oauth2_instrutor = OAuth2PasswordBearer(
     tokenUrl="/instrutor/login",
-    scheme_name="OAuth2Instrutor"
+    scheme_name="OAuth2Instrutor",
+    auto_error=False
 )
+
+# oauth2_instrutorusuario = OAuth2PasswordBearer(
+#     tokenUrl= "/usuario/login",
+#     auto_error=False
+# )

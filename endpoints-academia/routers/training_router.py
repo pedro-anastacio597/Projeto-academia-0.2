@@ -25,22 +25,6 @@ async def BuscarTreino(id_usuario, user = Depends(VerificarTokenUsuarioOuInstrut
 
     return tabelatreino
 
-
-@training_router.post("/traning", status_code=200)
-async def CriarTreino(dados: TreinoEntrada, id_usuario:int, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
-    newtraining = Treino(**dados.model_dump())
-
-    session.add(newtraining)
-    session.commit()
-    session.refresh(newtraining)
-
-    treino_usuario = Treino_Usuario(newtraining.id, id_usuario)
-
-    session.add(treino_usuario)
-    session.commit()
-
-    return newtraining
-
 @training_router.post("/treino/completo", status_code=200)
 async def CriarTreinoPadrão(dados: TreinoCompletoEntrada, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
     try:
@@ -209,6 +193,14 @@ async def ExcluirExercicio(id_treino: int, id_exercicio: int, instrutor: Instrut
 
     return{"Exercicio removido do treino com sucesso!"}
 
+@training_router.delete("/training/{id}", status_code=200)
+async def ExcluirTreino(id, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
+    treino = VerificarTreino(id, session)
 
+    if not treino:
+        raise HTTPException(status_code=400, detail="Treino não encontrado!")
 
-    
+    session.delete(treino)
+    session.commit()
+
+    return{"Treino excluído com sucesso!"}

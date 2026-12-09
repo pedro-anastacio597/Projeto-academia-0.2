@@ -105,9 +105,7 @@ async def Renovar(id: int, instrutor: Instrutor = Depends(VerificarTokenInstruto
     return matricula
 
 @matriculation_router.patch("/matriculation/{user.id_usuario}")
-async def Vencimento(id: int, user: Usuario = Depends(VerificarTokenUsuarioOuInstrutor), session = Depends(sessao)):
-<<<<<<< HEAD:endpoints-academia/routers/matriculation_router.py
-    
+async def Vencimento(id: int, user: Usuario = Depends(VerificarTokenUsuarioOuInstrutor), session = Depends(sessao)):    
     matricula = VerificarMatricula(id, session)
     diasrestantes = (matricula.datavencimento - date.today()).days
 
@@ -127,7 +125,7 @@ async def Vencimento(id: int, user: Usuario = Depends(VerificarTokenUsuarioOuIns
 
     elif 5>= diasrestantes > 0:
         matricula.status = "Vencendo"
-=======
+
     matricula = VerificarMatricula(id, session)
     diasrestantes = (matricula.datavencimento - date.today()).days
 
@@ -153,18 +151,8 @@ async def Desativarconta(id: int, instrutor: Instrutor = Depends(VerificarTokenI
         raise HTTPException(status_code=404, detail="Acesso negado")
 
     matircula.status("Cancelado")
->>>>>>> 5c87bdd5d8f16500cd9fa3893897a44149e5b900:endpoints-academia/matriculation_router.py
 
     return matircula
-
-@matriculation_router.post("/matriculation/{matricula.id_usuario}/Alterarstutas", status_code=200)
-async def Desativarconta(id: int, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
-    matircula = VerificarMatricula(id, session)
-
-    matircula.status("Cancelado")
-
-    return matircula
-
 
 @matriculation_router.delete("/matriculation/{id}/Excluir", status_code=200)
 async def ExcluirMatricula(id: int, user: Usuario = Depends(VerificarTokenUsuario), session =Depends(sessao)):

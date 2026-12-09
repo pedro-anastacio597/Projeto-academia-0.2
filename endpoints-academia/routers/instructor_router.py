@@ -9,7 +9,7 @@ from verifications import VerificarInstrutor
 instructor_router = APIRouter(tags= ["instructor"])
 
 @instructor_router.get("/instructor", status_code=200)
-async def ListarInstrutores(instrutor: Instrutor = Depends(VerificarInstrutor), session = Depends(sessao)):
+async def ListarInstrutores(instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
     if not instrutor.administrador:
         raise HTTPException(status_code=400, detail="Acesso negado")
 
@@ -18,7 +18,7 @@ async def ListarInstrutores(instrutor: Instrutor = Depends(VerificarInstrutor), 
     return instrutores
 
 @instructor_router.get("/instrutor", status_code=200)
-async def BuscarInstrutor(nome:str = None, email: str = None, telefone: str = None, sexo: str = None, cpf: str = None, instrutor: Instrutor = Depends(VerificarInstrutor) ,session = Depends(sessao)):
+async def BuscarInstrutor(instrutor: Instrutor = Depends(VerificarTokenInstrutor) ,session = Depends(sessao), nome:str = None, email: str = None, telefone: str = None, sexo: str = None, cpf: str = None):
 
     if not instrutor.administrador:
         raise HTTPException(status_code=400, detail="Acesso negado")
@@ -57,7 +57,10 @@ async def BuscarInstrutor(nome:str = None, email: str = None, telefone: str = No
     return resultado
     
 @instructor_router.post("/instrutor", status_code=200)
-async def CriarInstrutor(dados: InstrutorEntrada, session = Depends(sessao)):
+async def CriarInstrutor(dados: InstrutorEntrada, instruc: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
+    if not instruc.administrador:
+        raise HTTPException(status_code=400, detail="Acesso negado")
+
     instrutor = session.query(Instrutor).filter(Instrutor.email == dados.email).first()
 
     if instrutor:
@@ -130,3 +133,12 @@ async def ExcluirInstrtutor(id: int, instrutor: Instrutor = Depends(VerificarTok
         )
 
     return{"Instrutor excluído com sucesso!"}
+
+@instructor_router.get("/refresh", status_code=200)
+async def RenovarRefreshToken(user: Instrutor = Depends(VerificarTokenInstrutor)):
+    refreshtoken = CriarRefreshToken(user.id, "instrutor")
+
+    return {
+        "refresh token": refreshtoken,
+        "token type": "Bearer"
+    }

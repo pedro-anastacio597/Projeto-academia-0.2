@@ -24,7 +24,7 @@ def CriarAccessToken(id_usuario, tipo):
         "tipo": tipo,
         "exp": dataexpericao
     }
-    tokenaccess = jwt.encode(dicinfo, SECRET_KEY, ALGORITHM)
+    tokenaccess = jwt.encode(dicinfo, SECRET_KEY, algorithm=ALGORITHM)
 
     return tokenaccess
 
@@ -39,14 +39,14 @@ def CriarRefreshToken(id_usuario, tipo):
 
     return tokenrefresh
     
-
-
 def VerificarTokenUsuario(token: str = Depends(oauth2_usuario), session = Depends(sessao)):
+    if not token:
+            raise HTTPException(status_code=400, detail="Acesso negado!")
+        
     try:
         dictinfo = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         id_usuario = int(dictinfo.get("sub"))
-    except JWTError as erro:
-        print("ERRO NA VALIDAÇÃO DO TOKEN:", repr(erro))
+    except JWTError:
         raise HTTPException(status_code=401, detail="Acesso negado!")
 
     user= session.query(Usuario).filter(Usuario.id == id_usuario).first()
@@ -57,8 +57,11 @@ def VerificarTokenUsuario(token: str = Depends(oauth2_usuario), session = Depend
     return user
 
 def VerificarTokenInstrutor(token: str = Depends(oauth2_instrutor), session = Depends(sessao)):
+    if not token:
+        raise HTTPException(status_code=400, detail="Acesso negado!")
+    
     try:
-        dictinfo = jwt.decode(token, SECRET_KEY, ALGORITHM)
+        dictinfo = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         id_usuario = int(dictinfo.get("sub"))
         
     except JWTError:
@@ -73,30 +76,31 @@ def VerificarTokenInstrutor(token: str = Depends(oauth2_instrutor), session = De
     return instructor
 
 def VerificarTokenUsuarioOuInstrutor(token_usuario: str = Depends(oauth2_usuario), token_instrutor: str = Depends(oauth2_instrutor) ,session = Depends(sessao)):
+
     token = token_instrutor or token_usuario
 
     if not token:
         raise HTTPException(status_code=400, detail="Acesso negado!")
 
     try: 
-        dictinfo = jwt.decode(token, SECRET_KEY, algorithms=ALGORITHM)
+        dictinfo = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
 
-        id = int(dictinfo.get("sub"))
+        id_entidade = int(dictinfo.get("sub"))
         tipo = (dictinfo.get("tipo"))
 
     except (JWTError, TypeError, ValueError):
         raise HTTPException(status_code=401, detail="Acesso negado!")
 
     if tipo == "usuario":
-        user = VerificarUsuario(id, session)
+        user = VerificarUsuario(id_entidade, session)
 
         if user:
             return user
 
-    elif instructor:
-        instructor = VerificarInstrutor(id, session)
+    elif tipo == "instrutor":
+        instrutor = VerificarInstrutor(id_entidade, session)
 
-        if instructor:
-            return instructor
+        if instrutor:
+            return instrutor
 
     raise HTTPException(status_code=404, detail="Usuario ou instrutor não encontrado!")

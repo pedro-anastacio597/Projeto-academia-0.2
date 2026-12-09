@@ -9,7 +9,7 @@ series_router = APIRouter(tags=["series"])
 @series_router.get("/seriess", status_code=200)
 
 @series_router.post("/series/{dados.id_treino_exercicio}", status_code=200)
-async def CriarSeries(dados = SeriesEntrada, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
+async def CriarSeries(dados: SeriesEntrada, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
     treino_exercicio = session.query(Treino_Exercicio).filter(Treino_Exercicio.id == dados.id_treino_exercicio).first()
 
     if not treino_exercicio:

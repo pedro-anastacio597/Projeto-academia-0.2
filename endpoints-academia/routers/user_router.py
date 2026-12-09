@@ -1,19 +1,14 @@
 from fastapi import HTTPException, APIRouter,Depends
-<<<<<<< HEAD:endpoints-academia/routers/user_router.py
 from dependecis import sessao, VerificarTokenUsuario, CriarAccessToken, CriarRefreshToken, VerificarTokenUsuarioOuInstrutor, VerificarTokenInstrutor
 from models import Usuario, Instrutor
 from schemas import UsuarioEntrada, AlterarPerfil
 from config import bcrypt_context
 from fastapi.security import OAuth2PasswordRequestForm
-=======
 from dependecis import sessao, VerificarTokenUsuario, CriarAccessToken, CriarRefreshToken, VerificarTokenInstrutor
-from database import Usuario, Instrutor
-from models import UsuarioEntrada, AlterarPerfil
 from config import bcrypt_context
 from fastapi.security import OAuth2PasswordRequestForm
 from verifications import VerificarExcluir
 from sqlalchemy import func
->>>>>>> 5c87bdd5d8f16500cd9fa3893897a44149e5b900:endpoints-academia/user_router.py
 
 user_router = APIRouter(tags=["user"])
 
@@ -24,7 +19,6 @@ async def  ListarUsuarios(intrustor: Instrutor = Depends(VerificarTokenInstrutor
     return usuarios
 
 @user_router.get("/usuario/", status_code=200)
-<<<<<<< HEAD:endpoints-academia/routers/user_router.py
 async def BuscarUsuario(nome: str = None, email: str =None, telefone: str = None, sexo: str = None, cpf: str = None, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
     filtros = []
 
@@ -58,7 +52,7 @@ async def BuscarUsuario(nome: str = None, email: str =None, telefone: str = None
         )
 
     return resultado
-=======
+
 async def BuscarUsuario(nome: str, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
     if instrutor:
         raise HTTPException(status_code=404, detail="Acesso negado, realize o login!")
@@ -69,10 +63,9 @@ async def BuscarUsuario(nome: str, instrutor: Instrutor = Depends(VerificarToken
         return("Nenhum usuario encontrado")
     else:
         return user
->>>>>>> 5c87bdd5d8f16500cd9fa3893897a44149e5b900:endpoints-academia/user_router.py
 
 @user_router.post("/usuario", status_code=200)
-async def Cadastro(dados: UsuarioEntrada, session= Depends(sessao)):
+async def Cadastro(dados: UsuarioEntrada, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session= Depends(sessao)):
     email = session.query(Usuario).filter(Usuario.email == dados.email).first()
 
     if email:
@@ -130,9 +123,8 @@ async def EditarPerfil(dados: AlterarPerfil, senhaautual: str | None = None, use
     return user
 
 @user_router.delete("/usuario/{id}/deletarperfil", status_code=200)
-async def ExcluirUsuario(id: int, user: Usuario= Depends(VerificarTokenUsuarioOuInstrutor), session = Depends(sessao)):
-    u = session.query(Usuario).filter(Usuario.id == id).first()
-
+async def ExcluirUsuario(id: int, user = Depends(VerificarTokenUsuarioOuInstrutor), session = Depends(sessao)):
+    
     if isinstance(user, Usuario):
         if user.id != id:
             raise HTTPException(status_code=400, detail="Acesso negado")
@@ -140,6 +132,11 @@ async def ExcluirUsuario(id: int, user: Usuario= Depends(VerificarTokenUsuarioOu
     elif isinstance(user,Instrutor):
         if not user.administrador:
             raise HTTPException(status_code=404, detail="Acesso negado")
+
+    u = session.query(Usuario).filter(Usuario.id == id).first()
+
+    if not u:
+        raise HTTPException(status_code=400, detail="Usuario não encontrado!")
 
     try:
         session.delete(u)
@@ -152,15 +149,11 @@ async def ExcluirUsuario(id: int, user: Usuario= Depends(VerificarTokenUsuarioOu
             detail="Erro ao excluir usuário!"
         )
 
-    session.delete(u)
-    session.commit()
-
     return{"usuário excluído com sucesso!"}
-
 
 @user_router.get("/refresh", status_code=200)
 async def RenovarRefreshToken(user: Usuario = Depends(VerificarTokenUsuario)):
-    refreshtoken = CriarRefreshToken(user.id)
+    refreshtoken = CriarRefreshToken(user.id, "usuario")
 
     return {
         "refresh token": refreshtoken,

@@ -15,7 +15,7 @@ class InstrutorEntrada(BaseModel):
     senha: str
     telefone: str
     cpf: str
-    administrador: bool
+    administrador: bool = False
 
 class ExercicioEntrada(BaseModel):
     nome: str
