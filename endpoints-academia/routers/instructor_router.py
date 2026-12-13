@@ -133,12 +133,3 @@ async def ExcluirInstrtutor(id: int, instrutor: Instrutor = Depends(VerificarTok
         )
 
     return{"Instrutor excluído com sucesso!"}
-
-@instructor_router.get("/refresh", status_code=200)
-async def RenovarRefreshToken(user: Instrutor = Depends(VerificarTokenInstrutor)):
-    refreshtoken = CriarRefreshToken(user.id, "instrutor")
-
-    return {
-        "refresh token": refreshtoken,
-        "token type": "Bearer"
-    }

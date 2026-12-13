@@ -4,7 +4,7 @@ from models import Usuario, Instrutor
 from schemas import UsuarioEntrada, AlterarPerfil
 from config import bcrypt_context
 from fastapi.security import OAuth2PasswordRequestForm
-from dependecis import sessao, VerificarTokenUsuario, CriarAccessToken, CriarRefreshToken, VerificarTokenInstrutor
+from dependecis import sessao, VerificarTokenUsuario, CriarAccessToken, CriarRefreshToken, VerificarTokenInstrutor, VerificarRefreshToken
 from config import bcrypt_context
 from fastapi.security import OAuth2PasswordRequestForm
 from verifications import VerificarExcluir
@@ -151,11 +151,16 @@ async def ExcluirUsuario(id: int, user = Depends(VerificarTokenUsuarioOuInstruto
 
     return{"usuário excluído com sucesso!"}
 
-@user_router.get("/refresh", status_code=200)
-async def RenovarRefreshToken(user: Usuario = Depends(VerificarTokenUsuario)):
-    refreshtoken = CriarRefreshToken(user.id, "usuario")
+@user_router.post("/refresh", status_code=200)
+async def RenovarRefreshToken(dados = Depends(VerificarRefreshToken)):
+    id = dados["id"]
+    tipo = dados["tipo"]
+
+    accesstoken = CriarAccessToken(id, tipo)
+    refreshtoken = CriarRefreshToken(id, tipo)
 
     return {
-        "refresh token": refreshtoken,
+        "access_token": accesstoken,
+        "refresh_token": refreshtoken,
         "token type": "Bearer"
     }

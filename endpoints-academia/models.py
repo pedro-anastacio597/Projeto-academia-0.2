@@ -1,5 +1,6 @@
 from sqlalchemy import create_engine, Column, String, Integer, ForeignKey, Date, Float, Boolean
 from sqlalchemy.orm import declarative_base, relationship
+from datetime import date
 
 db = create_engine("sqlite:///banco.db")
 
@@ -10,13 +11,13 @@ class Usuario(Base):
     __tablename__ = "usuario"
 
     id = Column("id", Integer, primary_key=True, autoincrement=True)
-    nome = Column("nome", String, nullable=True)
-    email = Column("email", String, nullable=True, unique=True)
-    senha= Column("senha", String, nullable=True)
-    telefone= Column("telefone", String, nullable=False)
+    nome = Column("nome", String, nullable=False)
+    email = Column("email", String, nullable=False, unique=True)
+    senha= Column("senha", String, nullable=False)
+    telefone= Column("telefone", String, nullable=True)
     cpf = Column("cpf", String, nullable=True)
-    sexo= Column("sexo", String, nullable=False)
-    foto= Column("foto", String, nullable=False)
+    sexo= Column("sexo", String, nullable=True)
+    foto= Column("foto", String, nullable=True)
 
 
     matricula = relationship(
@@ -29,6 +30,12 @@ class Usuario(Base):
         "Treino_Usuario",
         back_populates= "usuario",
         cascade= "all"
+    )
+
+    historicotreino = relationship(
+    "HistoricoTreino",
+    back_populates="usuario",
+    cascade="all"
     )
 
     avaliacaofisica = relationship(
@@ -52,11 +59,11 @@ class Instrutor(Base):
     __tablename__ = "instrutor"
 
     id = Column("id", Integer, primary_key=True, autoincrement=True)
-    nome = Column("nome", String, nullable=True)
-    email = Column("email", String, nullable=True, unique=True)
-    senha= Column("senha", String, nullable=True)
-    telefone= Column("telefone", String, nullable=True)
-    cpf= Column("cpf", String, nullable=True)
+    nome = Column("nome", String, nullable=False)
+    email = Column("email", String, nullable=False, unique=True)
+    senha= Column("senha", String, nullable=False)
+    telefone= Column("telefone", String, nullable=False)
+    cpf= Column("cpf", String, nullable=False)
     administrador = Column("administrador", Boolean, nullable= True)
 
 
@@ -72,10 +79,15 @@ class Treino(Base):
     __tablename__ = "treino"
 
     id = Column("id", Integer, primary_key=True, autoincrement=True)
-    nome = Column("nome", String, nullable=True)
-    padrao = Column("padrao", Boolean, nullable=True)
-    objetivo = Column("objetivo", String, nullable=True)
+    nome = Column("nome", String, nullable=False)
+    padrao = Column("padrao", Boolean, nullable=False)
+    objetivo = Column("objetivo", String, nullable=False)
     descricao = Column("descricao", String, nullable=True)
+
+    historicotreino = relationship(
+    "HistoricoTreino",
+    back_populates="treino"
+    )
 
     treino_exercicio = relationship(
         "Treino_Exercicio",
@@ -95,15 +107,39 @@ class Treino(Base):
          self.objetivo = objetivo
          self.descricao = descricao
 
+class HistoricoTreino(Base):
+    __tablename__ = "historico_treino"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    id_usuario = Column(Integer, ForeignKey("usuario.id"), nullable=False)
+    id_treino = Column(Integer, ForeignKey("treino.id"), nullable=False)
+    data_realizacao = Column(Date, nullable=False, default=date.today)
+    observacoes = Column(String, nullable=True)
+
+    usuario = relationship(
+    "Usuario",
+    back_populates="historicotreino"
+    )
+
+    treino = relationship(
+        "Treino",
+        back_populates="historicotreino"
+    )
+
+    def __init__(self, id_usuario, data_realizacao, observacoes, id_treino = False):
+        self.id_treino = id_treino
+        self.id_usuario = id_usuario
+        self.data_realizacao = data_realizacao
+        self.observacoes = observacoes
 
 class Exercicio(Base):
     __tablename__ = "exercicio"
 
     id = Column("id", Integer, primary_key=True, autoincrement=True)
-    nome = Column("nome", String, nullable=True)
-    grupo = Column("grupo", String, nullable=True)
-    imagem = Column("imagem", String, nullable=True)
-    video = Column("video", String, nullable=False)
+    nome = Column("nome", String, nullable=False)
+    grupo = Column("grupo", String, nullable=False)
+    imagem = Column("imagem", String, nullable=False)
+    video = Column("video", String, nullable=True)
 
     treino_exercicio = relationship(
         "Treino_Exercicio",
@@ -121,9 +157,9 @@ class Series(Base):
     __tablename__ = "series"
 
     id = Column("id", Integer, primary_key=True, autoincrement=True)
-    numero = Column("numero", Integer, nullable=True)
-    peso = Column("peso", Float, default= 0)
-    id_treino_exercicio = Column("id_treino_exercicio", Integer, ForeignKey("treino_exercicio.id"), nullable=True)
+    numero = Column("numero", Integer, nullable=False)
+    peso = Column("peso", Float, nullable= False,default= 0)
+    id_treino_exercicio = Column("id_treino_exercicio", Integer, ForeignKey("treino_exercicio.id"), nullable=False)
 
     treino_exercicio = relationship(
         "Treino_Exercicio",
@@ -139,10 +175,10 @@ class Plano(Base):
     __tablename__ = "plano"
 
     id = Column("id", Integer, primary_key=True, autoincrement=True)
-    nome = Column("nome", String, nullable=True)
-    valor = Column("valor", Float, nullable=True)
-    descricao = Column("descricao", String, nullable=True)
-    duracao = Column("duracao", String, nullable=True)
+    nome = Column("nome", String, nullable=False)
+    valor = Column("valor", Float, nullable=False)
+    descricao = Column("descricao", String, nullable=False)
+    duracao = Column("duracao", Integer, nullable=False)
 
     matricula = relationship(
         "Matricula",
@@ -160,12 +196,13 @@ class Matricula(Base):
     __tablename__ = "matricula"
 
     id = Column("id", Integer, primary_key=True, autoincrement=True)
-    id_usuario = Column("id_usuario", Integer, ForeignKey("usuario.id"), nullable=True)
-    id_plano = Column("id_plano", Integer, ForeignKey("plano.id"), nullable=True)
-    status = Column("status", String, nullable=True)
-    data_inicio = Column("data_inicio", Date, nullable=True)
-    data_vencimento = Column("data_vencimento", Date, nullable=True)
-    data_pagamento = Column("data_pagamento", Date, default= None)
+    id_usuario = Column("id_usuario", Integer, ForeignKey("usuario.id"), nullable=False)
+    id_plano = Column("id_plano", Integer, ForeignKey("plano.id"), nullable=False)
+    status = Column("status", String, nullable=False)
+    data_inicio = Column("data_inicio", Date, nullable=False)
+    data_vencimento = Column("data_vencimento", Date, nullable=False)
+    data_pagamento_estipulado = Column("data_pagamento_estipulado", Date, nullable=False)
+    data_pagamento = Column("data_pagamento", Date, nullable=True, default= None)
 
     usuario = relationship(
         "Usuario",
@@ -177,32 +214,34 @@ class Matricula(Base):
         back_populates="matricula"
     )
 
-    def __init__(self, id_usuario, id_plano, data_inicio, data_vencimento, status = "ativo", ):
+    def __init__(self, id_usuario, id_plano, data_inicio, data_vencimento, data_pagamento, data_pagamento_estipulado, status = "ativo", ):
         self.id_usuario = id_usuario
         self.id_plano = id_plano
         self.data_inicio = data_inicio
         self.data_vencimento = data_vencimento
         self.status = status
+        self.data_pagamento = data_pagamento
+        self.data_pagamento_estipulado = data_pagamento_estipulado
 
 class AvaliacaoFisica(Base):
     __tablename__ = "avaliacaofisica"
 
     id = Column("id", Integer, primary_key=True, autoincrement=True)
-    resumo = Column("resumo", String)
-    peso = Column("peso", Float, nullable=True)
+    resumo = Column("resumo", String, nullable=False)
+    peso = Column("peso", Float, nullable=False)
     gorduracorporal = Column("gorduracorporal", Float, nullable=True)
-    imc = Column("imc", Float, nullable= True)
+    imc = Column("imc", Float, nullable= False)
     fcrepouso = Column("fceposuo", Integer, nullable=True)
-    bracoesquerdo = Column("bracoesquerdo", Float, default= 0)
+    bracoesquerdo = Column("bracoesquerdo", Float, nullable=False, default= 0)
     bracodireito = Column("bracodireito", Float, default=0)
-    cintura = Column("cintura", Float, default=0)
-    abdomen = Column("abdomen", Float, default=0)
-    quadril = Column("quadril", Float, default=0)
-    coxaesquerda = Column("coxaesquerda", Float, default=0)
-    coxadireita = Column("coxadireita", Float, default=0)
-    panturrilhaesquerda = Column("panturrilhaesquerda", Float, default=0)
-    panturrilhadireita = Column("panturrilhadireita", Float, default=0)
-    id_usuario = Column("id_usuario", Integer, ForeignKey("usuario.id"), nullable= True)
+    cintura = Column("cintura", Float, nullable=False, default=0)
+    abdomen = Column("abdomen", Float, nullable=False, default=0)
+    quadril = Column("quadril", Float, nullable=False, default=0)
+    coxaesquerda = Column("coxaesquerda", Float, nullable=False, default=0)
+    coxadireita = Column("coxadireita", Float, nullable=False, default=0)
+    panturrilhaesquerda = Column("panturrilhaesquerda", Float, nullable=False, default=0)
+    panturrilhadireita = Column("panturrilhadireita", Float, nullable=False, default=0)
+    id_usuario = Column("id_usuario", Integer, ForeignKey("usuario.id"), nullable= False)
 
     usuario = relationship(
         "Usuario",
@@ -236,7 +275,7 @@ class ProblemaFisico(Base):
     __tablename__ = "problemafiscio"
 
     id = Column("id", Integer, primary_key=True, autoincrement=True)
-    descricao = Column("descricao", String, nullable=True)
+    descricao = Column("descricao", String, nullable=False)
 
     avaliacaofisica_problemafisico = relationship(
         "AvaliacaoFisica_ProblemaFisico",
@@ -251,8 +290,8 @@ class Treino_Exercicio(Base):
     __tablename__ = "treino_exercicio"
 
     id = Column("id", Integer, primary_key=True, autoincrement=True)
-    id_treino = Column("id_treino", Integer, ForeignKey("treino.id"), nullable=True)
-    id_exercicio = Column("id_exercicio", Integer, ForeignKey("exercicio.id"), nullable=True)
+    id_treino = Column("id_treino", Integer, ForeignKey("treino.id"), nullable=False)
+    id_exercicio = Column("id_exercicio", Integer, ForeignKey("exercicio.id"), nullable=False)
 
     treino = relationship(
         "Treino",
@@ -278,8 +317,8 @@ class Treino_Usuario(Base):
     __tablename__ = "treino_usuario"
 
     id = Column("id", Integer, primary_key=True, autoincrement=True)
-    id_treino = Column("id_treino", Integer, ForeignKey("treino.id"), nullable=True)
-    id_usuario = Column("id_usuario", Integer, ForeignKey("usuario.id"), nullable=True)
+    id_treino = Column("id_treino", Integer, ForeignKey("treino.id"), nullable=False)
+    id_usuario = Column("id_usuario", Integer, ForeignKey("usuario.id"), nullable=False)
 
     treino = relationship(
         "Treino",
@@ -299,8 +338,8 @@ class AvaliacaoFisica_ProblemaFisico(Base):
     __tablename__ = "avaliacaofisica_problemafisico"
 
     id = Column("id", Integer, primary_key=True, autoincrement=True)
-    id_avaliacaofisica = Column("id_avaliacaofisica", Integer, ForeignKey("avaliacaofisica.id"), nullable=True)
-    id_problemafisico = Column("problemafisico", Integer, ForeignKey("problemafiscio.id"), nullable=True)
+    id_avaliacaofisica = Column("id_avaliacaofisica", Integer, ForeignKey("avaliacaofisica.id"), nullable=False)
+    id_problemafisico = Column("problemafisico", Integer, ForeignKey("problemafiscio.id"), nullable=False)
 
     avaliacaofisica = relationship(
         "AvaliacaoFisica",

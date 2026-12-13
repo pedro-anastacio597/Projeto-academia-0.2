@@ -1,14 +1,13 @@
 from fastapi import Depends, HTTPException, APIRouter
-from models import Matricula, Usuario, Instrutor
+from models import Matricula, Usuario, Instrutor, Plano
 from schemas import MatriculaEntrada, AltrarMatricula
 from dependecis import sessao, VerificarTokenInstrutor, VerificarTokenUsuarioOuInstrutor, VerificarTokenUsuario
 from datetime import datetime, timezone, timedelta, date
-from dateutil.relativedelta import relativedelta
-from verifications import VerificarMatricula, VerificarUsuario
+from verifications import VerificarMatricula, CalcularDataPagamento, VerificarPlano, AdicionarMeses, CalcularPagamentoDias, CalcularPagamentoMeses
 
 matriculation_router = APIRouter(tags=["matriculation"])
 
-@matriculation_router.get("/matriculation", status_code=200)
+@matriculation_router.get("/matriculations", status_code=200)
 async def ListarMatriculas(instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
     matriculas = session.query(Matricula).all()
 
@@ -26,60 +25,67 @@ async def BuscarMatricular(id:int, user = Depends(VerificarTokenUsuarioOuInstrut
 
     return matricula
 
-@matriculation_router.get("/matriculation", status_code=200)
+@matriculation_router.get("/matriculation/{status}", status_code=200)
 async def BuscarStatus(status: str, user = Depends(VerificarTokenUsuarioOuInstrutor), session = Depends(sessao)):
     matricula = session.query(Matricula).filter(Matricula.status == status).all()
 
     return matricula
 
 @matriculation_router.post("/matriculation", status_code=200)
-async def CriarMatricula(dados: MatriculaEntrada, datavencimento: str, datapagamento: str, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
-    if not instrutor:
-        raise HTTPException(status_code=404, detail= "Acesso negado")
+async def CriarMatricula(
+    dados: MatriculaEntrada,
+    datapagamentoestiupaldo: date | None = None,
+    instrutor: Instrutor = Depends(VerificarTokenInstrutor),
+    session = Depends(sessao)
+):
 
-    m = session.query(Matricula).filter(Matricula.id_usuario == dados.id_usuario).first()
+    if not instrutor:
+        raise HTTPException(status_code=403, detail="Acesso negado")
+
+    m = session.query(Matricula).filter(
+        Matricula.id_usuario == dados.id_usuario
+    ).first()
 
     if m:
-        raise HTTPException(status_code=404, detail="Matricula já existe!")
-    
-    dataatual = datetime.now()
+        raise HTTPException(
+            status_code=400,
+            detail="Matrícula já existe!"
+        )
 
-    data = dataatual.date()
+    plano = session.query(Plano).filter(
+        Plano.id == dados.id_plano
+    ).first()
 
-    dataincio = data.strftime("%d/%m/%Y")
+    if not plano:
+        raise HTTPException(
+            status_code=404,
+            detail="Plano não encontrado!"
+        )
 
-    duracao = dados.id_plano.duracao.split()
+    dataatual = datetime.now().date()
 
-    anos = 0
-    meses = 0
-    dias = 0
+    datavencimento = dataatual + timedelta(days=plano.duracao)
 
-    for i, parte in enumerate(duracao):
-        if i == "ano" or "anos":
-            anos = int(duracao[parte-1])
+    if datapagamentoestiupaldo:
+        datapagamentoestiupaldo = CalcularDataPagamento(datavencimento, datapagamentoestiupaldo)
+    else:
+        datapagamentoestiupaldo = datavencimento
 
-        elif i == "mes" or "meses" == i:
-            meses = int(duracao[parte-1])
+    novamatricula = Matricula(
+        id_usuario=dados.id_usuario,
+        id_plano=dados.id_plano,
+        data_inicio=dataatual,
+        data_vencimento=datavencimento,
+        data_pagamento_estipulado=datapagamentoestiupaldo,
+        data_pagamento=dados.data_pagamento,
+        status= "Ativo"
+    )
 
-        elif i == "semana" or i =="semanas":
-            dias = int(duracao[parte-1]) * 7
-
-        elif i == "dia" or i =="dias":
-            dias = int(duracao[parte-1])
-
-    datavencimento = data + relativedelta(years= anos, months= meses, days= dias)
-
-    datavencimentoformatada = datavencimento.strftime("%d/%m/%Y")
-
-    if not datapagamento:
-        datapagamento = None
-    if datapagamento:
-        datapagamento = dataincio
-
-    novamatricula = Matricula(**dados.model_dump(), data_inicio= dataincio, data_vencimento= datavencimentoformatada, datapagamento = datapagamento)
+    session.add(novamatricula)
+    session.commit()
+    session.refresh(novamatricula)
 
     return novamatricula
-
 
 @matriculation_router.patch("/matriculation/{id}", status_code=200)
 async def Renovar(id: int, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
@@ -91,66 +97,89 @@ async def Renovar(id: int, instrutor: Instrutor = Depends(VerificarTokenInstruto
     if not matricula:
         raise HTTPException(status_code=404, detail="Matricula não encontrada!")
 
-    dataatual = datetime.now()
-    
-    data = dataatual.date()
+    plano = VerificarPlano(matricula.id_plano, session)
 
-    datapagamento = data.strftime("%d/%m/%Y")
+    duracao = plano.duracao
 
-    matricula.data_pagamento = datapagamento
+    vencimento_anterior = matricula.data_vencimento
+    pagamento_anterior = matricula.data_pagamento_estipulado
+
+    if pagamento_anterior is None:
+        raise HTTPException(
+            status_code=400,
+            detail="A matrícula não possui data de pagamento!"
+        )
+
+    if duracao % 30 == 0:
+        quantidade_meses = duracao // 30
+
+        novo_vencimento = AdicionarMeses(
+            vencimento_anterior,
+            quantidade_meses
+        )
+
+        novo_pagamento = CalcularPagamentoMeses(
+            vencimento_anterior,
+            pagamento_anterior,
+            novo_vencimento
+        )
+
+    else:
+        novo_vencimento = vencimento_anterior + timedelta(days=duracao)
+
+        novo_pagamento = CalcularPagamentoDias(
+            vencimento_anterior,
+            pagamento_anterior,
+            novo_vencimento
+        )
+
+
+    matricula.data_vencimento = novo_vencimento
+    matricula.data_pagamento = datetime.now().date()
+    matricula.data_pagamento_estipulado = novo_pagamento
 
     session.commit()
     session.refresh(matricula)
 
     return matricula
 
-@matriculation_router.patch("/matriculation/{user.id_usuario}")
-async def Vencimento(id: int, user: Usuario = Depends(VerificarTokenUsuarioOuInstrutor), session = Depends(sessao)):    
+@matriculation_router.patch("/matriculation/{id}/atualizastatus")
+async def Vencimento(id: int, user = Depends(VerificarTokenUsuarioOuInstrutor), session = Depends(sessao)):    
     matricula = VerificarMatricula(id, session)
-    diasrestantes = (matricula.datavencimento - date.today()).days
 
     if not matricula:
         raise HTTPException(status_code=404, detail="Matricula não encontrada!")
 
-    elif isinstance(id, Usuario):
+    if matricula.data_pagamento:
+        diasrestantes = (matricula.data_pagamento - matricula.data_vencimento).days
+    else:
+        diasrestantes = (matricula.data_vencimento - date.today()).days
+
+    if isinstance(user, Usuario):
         if user.id != matricula.id_usuario:
             raise HTTPException(status_code=400, detail="Acesso negado!")
 
-    if matricula.datapagamento == None:
-        if date.today() > matricula.datapagamento:
-            matricula.status = "Vencido"
-
-    elif matricula.datapagamento > matricula.datavencimento:
+    if diasrestantes < 0:
         matricula.status = "Vencido"
 
-    elif 5>= diasrestantes > 0:
+    elif 5 >= diasrestantes >= 0:
         matricula.status = "Vencendo"
 
-    matricula = VerificarMatricula(id, session)
-    diasrestantes = (matricula.datavencimento - date.today()).days
-
-    if not user:
-        raise HTTPException(status_code=409, detail="Token inválido!")
-
-    if matricula.datapagamento == None:
-        if date.today() > matricula.datapagamento:
-            matricula.status = "Vencido"
-
-    elif matricula.datapagamento > matricula.datavencimento:
-        matricula.status = "Vencido"
-
-    elif 5>= diasrestantes > 0:
-        matricula.status = "Vencendo"
+    else:
+        matricula.status = "Ativo"
 
     return matricula
 
-@matriculation_router.post("/matriculation/{matricula.id_usuario}/Alterarstutas", status_code=200)
+@matriculation_router.post("/matriculation/{matricula.id_usuario}/Destativar", status_code=200)
 async def Desativarconta(id: int, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
     matircula = VerificarMatricula(id, session)
     if not instrutor:
         raise HTTPException(status_code=404, detail="Acesso negado")
 
-    matircula.status("Cancelado")
+    matircula.status = "Cancelado"
+
+    session.commit()
+    session.refresh(matircula)
 
     return matircula
 

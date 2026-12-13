@@ -7,6 +7,11 @@ from verifications import VerificarSerie
 series_router = APIRouter(tags=["series"])
 
 @series_router.get("/seriess", status_code=200)
+async def ListarSeries(session = Depends(sessao), usuario = Depends(VerificarTokenUsuarioOuInstrutor)):
+    series = session.query(Series).all()
+
+    return series
+
 
 @series_router.post("/series/{dados.id_treino_exercicio}", status_code=200)
 async def CriarSeries(dados: SeriesEntrada, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
@@ -15,19 +20,24 @@ async def CriarSeries(dados: SeriesEntrada, instrutor: Instrutor = Depends(Verif
     if not treino_exercicio:
         raise HTTPException(status_code=400, detail="Treino não encontrado")
 
-    for n in range(0, dados.numero):
+    serie_existente = session.query(Series).filter(
+    Series.numero == dados.numero,
+    Series.id_treino_exercicio == dados.id_treino_exercicio).first()
 
-        serie = Series(numero= n, peso= dados.peso, id_treino_exercicio= dados.id_treino_exercicio)
+    if serie_existente:
+        raise HTTPException(status_code=409, detail="Já existe uma série com esse número neste exercício do treino!")
 
-        session.add(serie)
-        session.commit()
-        session.refresh(serie)
+    serie = Series(numero= dados.numero, peso= dados.peso, id_treino_exercicio= dados.id_treino_exercicio)
 
-        return serie
+    session.add(serie)
+    session.commit()
+    session.refresh(serie)
+
+    return serie
 
 @series_router.patch("/series/{id_serie}/peso", status_code=200)
 async def AlterarPeso(id_serie: int, peso: int, user = Depends(VerificarTokenInstrutor), session =Depends(sessao)):
-    serie = VerificarSerie(id, session)
+    serie = VerificarSerie(id_serie, session)
 
     if not serie:
         raise HTTPException(status_code=400, detail="Serie não encotrada!")

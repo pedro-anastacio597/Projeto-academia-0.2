@@ -1,5 +1,5 @@
 from dotenv import load_dotenv
-from fastapi.security import OAuth2PasswordBearer
+from fastapi.security import OAuth2PasswordBearer, HTTPBearer
 from passlib.context import CryptContext
 import os
 
@@ -27,7 +27,7 @@ oauth2_instrutor = OAuth2PasswordBearer(
     auto_error=False
 )
 
-# oauth2_instrutorusuario = OAuth2PasswordBearer(
-#     tokenUrl= "/usuario/login",
-#     auto_error=False
-# )
+oauth2_refresh = HTTPBearer(
+    scheme_name="RefreshToken",
+    auto_error=False
+)

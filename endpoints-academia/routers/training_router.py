@@ -117,19 +117,50 @@ async def AtribuirTreino(id_usuario, id_treino, instrutor: Instrutor = Depends(V
     treino = VerificarTreino(id_treino, session)
 
     if not user:
-         raise HTTPException(status_code=404, detail="Usuario não encontrado!")
+        raise HTTPException(status_code=404, detail="Usuario não encontrado!")
     elif not treino:
-         raise  HTTPException(status_code=404, detail="Treino não encontrado!")
+        raise HTTPException(status_code=404, detail="Treino não encontrado!")
 
-    novotreino = Treino(nome= treino.nome, objetivo= treino.objetivo, padrao=False, descricao= treino.descricao)
+    try:
 
-    treino_aluno = Treino_Usuario(novotreino.id, user.id)
+        novotreino = Treino(
+            nome=treino.nome,
+            objetivo=treino.objetivo,
+            padrao=False,
+            descricao=treino.descricao
+        )
 
-    session.add(novotreino)
-    session.add(treino_aluno)
-    session.refresh(novotreino)
+        session.add(novotreino)
+        session.flush()
 
-    return novotreino
+        exercicio_treino = session.query(Treino_Exercicio).filter(Treino_Exercicio.id_treino == treino.id).all()
+
+        for e in exercicio_treino:
+            novotreinoexercicio = Treino_Exercicio(novotreino.id, e.id_exercicio)
+
+            session.add(novotreinoexercicio)
+            session.flush()
+
+            series = session.query(Series).filter(Series.id_treino_exercicio == e.id).all()
+
+            for s in series:
+                novaserie = Series(s.numero, novotreinoexercicio.id, s.peso)
+
+                session.add(novaserie)
+                session.flush()
+
+
+        treino_aluno = Treino_Usuario(novotreino.id, user.id)
+
+        session.add(treino_aluno)
+        session.commit()
+        session.refresh(treino_aluno)
+
+        return treino_aluno
+    except Exception:
+        session.rollback()
+        raise HTTPException(status_code=500, detail="Erro ao atribuir treino!")
+
 
 @training_router.post("/training/{id_treino}/exercise/{id_exercicio}", status_code=200)
 async def RelacionarExercicio(id_treino: int, id_exercicio: int, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session =Depends(sessao)):

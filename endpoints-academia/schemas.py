@@ -1,4 +1,5 @@
 from pydantic import BaseModel, EmailStr
+from datetime import date
 
 class UsuarioEntrada(BaseModel):
     nome: str
@@ -37,7 +38,7 @@ class PlanoEntrada(BaseModel):
 class MatriculaEntrada(BaseModel):
     id_usuario: int
     id_plano: int
-    status: str
+    data_pagamento: date | None = None
 
 class SeriesEntrada(BaseModel):
     numero: int = 3
@@ -71,3 +72,42 @@ class TreinoCompletoEntrada(BaseModel):
     objetivo: str
     descricao: str | None = None
     exercicios: list[ExercicioTreinoEntrada]
+
+class HistoricoTreinoEntrada(BaseModel):
+    id_usuario: int
+    id_treino: int
+    data_realizacao: date | None = None
+    observacoes: str | None = None
+
+class PlanoAtualizar(BaseModel):
+    nome: str | None = None
+    valor: float | None = None
+    descricao: str | None = None
+    duracao: str | None = None
+
+class ExercicioAtualizar(BaseModel):
+    nome: str | None = None
+    grupo: str | None = None
+    imagem: str | None = None
+    video: str | None = None
+
+class ProblemaFisicoEntrada(BaseModel):
+    descricao: str
+
+class AvaliacaoFisicaEntrada(BaseModel):
+    resumo: str | None = None
+    peso: float | None = None
+    gorduracorporal: float | None = None
+    imc: float | None = None
+    fcrepouso: int | None = None
+    bracoesquerdo: float | None = 0
+    bracodireito: float | None = 0
+    cintura: float | None = 0
+    abdomen: float | None = 0
+    quadril: float | None = 0
+    coxaesquerda: float | None = 0
+    coxadireita: float | None = 0
+    panturrilhaesquerda: float | None = 0
+    panturrilhadireita: float | None = 0
+    id_usuario: int
+    problemas_fisicos: list[ProblemaFisicoEntrada] = []

@@ -1,11 +1,12 @@
 from sqlalchemy.orm import sessionmaker
 from models import db
 from fastapi import Depends, HTTPException
+from fastapi.security import HTTPAuthorizationCredentials
 from models import Usuario, Instrutor
 from jose import jwt, JWTError
 from datetime import datetime, timedelta, timezone
 from dateutil.relativedelta import relativedelta
-from config import ALGORITHM, ACESS_TOKEN_EXPIREM, SECRET_KEY, oauth2_instrutor, oauth2_usuario
+from config import ALGORITHM, ACESS_TOKEN_EXPIREM, SECRET_KEY, oauth2_instrutor, oauth2_usuario, oauth2_refresh
 from verifications import VerificarUsuario, VerificarInstrutor
 
 
@@ -22,6 +23,7 @@ def CriarAccessToken(id_usuario, tipo):
     dicinfo={
         "sub" : str(id_usuario),
         "tipo": tipo,
+        "tipo_token": "access",
         "exp": dataexpericao
     }
     tokenaccess = jwt.encode(dicinfo, SECRET_KEY, algorithm=ALGORITHM)
@@ -33,6 +35,7 @@ def CriarRefreshToken(id_usuario, tipo):
     dictinfo={
         "sub" : str(id_usuario),
         "tipo": tipo,
+        "tipo_token": "refresh",
         "exp": dataexpericao
     }
     tokenrefresh = jwt.encode(dictinfo, SECRET_KEY, ALGORITHM)
@@ -45,7 +48,12 @@ def VerificarTokenUsuario(token: str = Depends(oauth2_usuario), session = Depend
         
     try:
         dictinfo = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+
+        if dictinfo.get("token_type") != "access":
+            raise HTTPException(status_code=401, detail="Utilize um Access Token!")
+        
         id_usuario = int(dictinfo.get("sub"))
+
     except JWTError:
         raise HTTPException(status_code=401, detail="Acesso negado!")
 
@@ -62,6 +70,10 @@ def VerificarTokenInstrutor(token: str = Depends(oauth2_instrutor), session = De
     
     try:
         dictinfo = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+
+        if dictinfo.get("token_type") != "access":
+            raise HTTPException(status_code=401, detail="Utilize um Access Token!")
+        
         id_usuario = int(dictinfo.get("sub"))
         
     except JWTError:
@@ -104,3 +116,60 @@ def VerificarTokenUsuarioOuInstrutor(token_usuario: str = Depends(oauth2_usuario
             return instrutor
 
     raise HTTPException(status_code=404, detail="Usuario ou instrutor não encontrado!")
+
+def VerificarRefreshToken(credentials: HTTPAuthorizationCredentials = Depends(oauth2_refresh),
+    session=Depends(sessao)):
+    if not credentials:
+        raise HTTPException(
+            status_code=401,
+            detail="Refresh Token não informado"
+        )
+
+    token = credentials.credentials
+
+    try:
+        dictinfo = jwt.decode(
+            token,
+            SECRET_KEY,
+            algorithms=[ALGORITHM]
+        )
+
+        if dictinfo.get("tipo_token") != "refresh":
+            raise HTTPException(
+                status_code=401,
+                detail="Utilize um Refresh Token!"
+            )
+
+        id_entidade = int(dictinfo.get("sub"))
+        tipo = dictinfo.get("tipo")
+
+        print("TIPO RECEBIDO:", tipo)
+
+    except (JWTError, TypeError, ValueError):
+        raise HTTPException(
+            status_code=401,
+            detail="Refresh Token inválido ou expirado"
+        )
+
+    if tipo == "usuario":
+        entidade = VerificarUsuario(id_entidade, session)
+
+    elif tipo == "instrutor":
+        entidade = VerificarInstrutor(id_entidade, session)
+
+    else:
+        raise HTTPException(
+            status_code=401,
+            detail="Tipo de usuário inválido"
+        )
+
+    if not entidade:
+        raise HTTPException(
+            status_code=404,
+            detail="Usuário ou instrutor não encontrado"
+        )
+
+    return {
+        "id": id_entidade,
+        "tipo": tipo
+    }
