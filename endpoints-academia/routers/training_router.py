@@ -1,5 +1,5 @@
 from fastapi import HTTPException, APIRouter, Depends
-from models import Treino, Instrutor, Usuario, Treino_Exercicio, Treino_Usuario, Series
+from models import Treino, Instrutor, Usuario, Treino_Exercicio, Treino_Usuario, Series, Exercicio
 from schemas import TreinoEntrada, AlterarTreino, TreinoCompletoEntrada, ExercicioTreinoEntrada
 from dependecis import sessao, VerificarTokenInstrutor, VerificarTokenUsuarioOuInstrutor
 from verifications import VerificarExercicio, VerificarTreino, VerificarTreinoExercicio, VerificarUsuario
@@ -21,9 +21,32 @@ async def BuscarTreino(id_usuario, user = Depends(VerificarTokenUsuarioOuInstrut
               raise HTTPException(status_code=404, detail="Acesso negado!")
 
 
-    tabelatreino = session.query(Treino).join(Treino_Usuario, Treino_Usuario.id == Treino.id).filter(Treino_Usuario.id_usuario == id_usuario).all()
+    treinos = (session.query(Treino).join(Treino_Usuario, Treino_Usuario.id_treino == Treino.id).filter(Treino_Usuario.id_usuario == id_usuario).all())
 
-    return tabelatreino
+    novostreinos = []
+
+    for t in treinos:
+        exerciciotreino = session.query(Exercicio).join(Exercicio, Treino_Exercicio.id_exercicio == Exercicio.id).filter(Treino_Exercicio == t.id).all()
+
+        novosexercicios = []
+
+        for e in exerciciotreino:
+            exercicios = VerificarExercicio(e.id_exercicio, session)
+
+            series = session.query(Series).filter(Series.id_treino_exercicio == e.id).all()
+
+        novosexercicios.append({
+            "treino_exercicio": e,
+            "exercicio": exercicios.id,
+            "series": series
+        })
+
+    novostreinos.append({
+        "treino": t,
+        "exercicios": novosexercicios
+    })
+
+    return novostreinos
 
 @training_router.post("/treino/completo", status_code=200)
 async def CriarTreinoPadrão(dados: TreinoCompletoEntrada, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
@@ -38,30 +61,44 @@ async def CriarTreinoPadrão(dados: TreinoCompletoEntrada, instrutor: Instrutor 
         session.add(treino)
         session.flush()
 
+        novosexercicios = []
+
         for exercicios_dados in dados.exercicios:
             exercicio = VerificarExercicio(exercicios_dados.id_exercicio, session)
 
             if not exercicio:
                 raise HTTPException(status_code=400, detail="Excercicio não encontrado!")
 
-            treino_exercicio = Treino_Exercicio(id_treino= treino.id, id_exercicio= exercicio.id)
+            newexercicio = Exercicio(nome=exercicio.nome, grupo=exercicio.grupo, imagem=exercicio.imagem, video=exercicio.video)
+
+            session.add(newexercicio)
+            session.flush()
+
+            treino_exercicio = Treino_Exercicio(id_treino= treino.id, id_exercicio= newexercicio.id)
 
             session.add(treino_exercicio)
             session.flush()
 
+            novasseries = []
+
             for serie_dados in exercicios_dados.series:
                  
-                serie = Series(**serie_dados.model_dump())
+                series = Series(numero= serie_dados.numero, id_treino_exercicio=treino_exercicio.id, peso= serie_dados.peso)
 
-                session.add(serie)
+                session.add(series)
+                session.flush()
+
+            novasseries.append(series)
+            novosexercicios.append({
+                "exercicio": exercicio,
+                "series": novasseries
+            })
 
         session.commit()
-        session.refresh(treino)
-
 
         return {
-            "mensagem": "Treino padrão criado com sucesso!",
-            "treino": treino.id
+            "treino": treino,
+            "exercicios": novosexercicios
         }
 
     except Exception:
@@ -69,7 +106,7 @@ async def CriarTreinoPadrão(dados: TreinoCompletoEntrada, instrutor: Instrutor 
         raise
 
 @training_router.post("/treino/personalizado/{id_usuario}", status_code=200)
-async def CriarTreinoPersonalizado(dados: TreinoCompletoEntrada, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
+async def CriarTreinoPersonalizado(id_usuario, dados: TreinoCompletoEntrada, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
     try:
         treino = Treino(
             nome=dados.nome,
@@ -81,6 +118,8 @@ async def CriarTreinoPersonalizado(dados: TreinoCompletoEntrada, instrutor: Inst
         session.add(treino)
         session.flush()
 
+        novosexercicios = []
+
         for exercicios_dados in dados.exercicios:
             exercicio = VerificarExercicio(exercicios_dados.id_exercicio, session)
 
@@ -92,19 +131,29 @@ async def CriarTreinoPersonalizado(dados: TreinoCompletoEntrada, instrutor: Inst
             session.add(treino_exercicio)
             session.flush()
 
+            novasseries = []
+
             for serie_dados in exercicios_dados.series:
                 
-                serie = Series(**serie_dados.model_dump())
+                serie = Series(numero= serie_dados.numero, id_treino_exercicio=treino_exercicio.id, peso=serie_dados.peso)
 
                 session.add(serie)
 
+                novasseries.append(serie)
+            novosexercicios.append(exercicio, serie)
+
+        usuario = VerificarUsuario(id_usuario, session)
+
+        treinoaluno = Treino_Usuario(treino.id, usuario.id)
+        session.add(treinoaluno)
         session.commit()
-        session.refresh(treino)
+        session.refresh(treinoaluno)
 
 
         return {
-            "mensagem": "Treino padrão criado com sucesso!",
-            "treino": treino.id
+            "aluno": treinoaluno.id_usuario,
+            "treino": treino,
+            "exercicio": novosexercicios
         }
 
     except Exception:
@@ -135,11 +184,22 @@ async def AtribuirTreino(id_usuario, id_treino, instrutor: Instrutor = Depends(V
 
         exercicio_treino = session.query(Treino_Exercicio).filter(Treino_Exercicio.id_treino == treino.id).all()
 
+        novosexercicios = []
+
         for e in exercicio_treino:
-            novotreinoexercicio = Treino_Exercicio(novotreino.id, e.id_exercicio)
+            exercicio = VerificarExercicio(e.id, session)
+
+            newexercicio = Exercicio(exercicio.nome, exercicio.grupo, exercicio.imagem, exercicio.video)
+
+            session.add(newexercicio)
+            session.flush()
+
+            novotreinoexercicio = Treino_Exercicio(novotreino.id, exercicio.id)
 
             session.add(novotreinoexercicio)
             session.flush()
+
+            novasseries = []
 
             series = session.query(Series).filter(Series.id_treino_exercicio == e.id).all()
 
@@ -149,6 +209,13 @@ async def AtribuirTreino(id_usuario, id_treino, instrutor: Instrutor = Depends(V
                 session.add(novaserie)
                 session.flush()
 
+                novasseries.append(novaserie)
+
+            novosexercicios.append({
+                "exercicio": newexercicio,
+                "series": novasseries
+            })
+
 
         treino_aluno = Treino_Usuario(novotreino.id, user.id)
 
@@ -156,21 +223,14 @@ async def AtribuirTreino(id_usuario, id_treino, instrutor: Instrutor = Depends(V
         session.commit()
         session.refresh(treino_aluno)
 
-        return treino_aluno
+        return {
+            "aluno": treino_aluno.id_usuario,
+            "treino": novotreino,
+            "exercicios": novosexercicios
+        }
     except Exception:
         session.rollback()
         raise HTTPException(status_code=500, detail="Erro ao atribuir treino!")
-
-
-@training_router.post("/training/{id_treino}/exercise/{id_exercicio}", status_code=200)
-async def RelacionarExercicio(id_treino: int, id_exercicio: int, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session =Depends(sessao)):
-    treino_exercicio = Treino_Exercicio(id_treino, id_exercicio)
-
-    session.add(treino_exercicio)
-    session.commit()
-    session.refresh(treino_exercicio)
-
-    return treino_exercicio
 
 @training_router.patch("/training/{id}/alteratreino", status_code=200)
 async def AlterarTreino(id: int,dados: AlterarTreino, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
@@ -187,7 +247,7 @@ async def AlterarTreino(id: int,dados: AlterarTreino, instrutor: Instrutor = Dep
     return treino
 
 @training_router.post("/training/{id_treino}/exrcicio/{id_exercicio}")
-async def AdicionarExercicio(id_treino: int, id_exercicio: int, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
+async def RelacionarExercicio(id_treino: int, id_exercicio: int, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
     treino = VerificarTreino(id_treino, session)
     exercicio = VerificarExercicio(id_exercicio, session)
 
@@ -196,15 +256,36 @@ async def AdicionarExercicio(id_treino: int, id_exercicio: int, instrutor: Instr
 
     elif VerificarTreinoExercicio(id_treino, id_exercicio, session):
             raise HTTPException(status_code=409, detail="Exercico já existe neste treino!")
-    
-    treinoexercicio = Treino_Exercicio(id_treino= id_treino, id_exercicio= id_exercicio)
 
+    newexercicio = Exercicio(nome=exercicio.nome, grupo=exercicio.grupo, imagem= exercicio.imagem, video=exercicio.video)
+
+    session.add(newexercicio)
+    session.flush()
+
+    treinoexercicio = Treino_Exercicio(id_treino= id_treino, id_exercicio= newexercicio.id)
 
     session.add(treinoexercicio)
-    session.commit()
-    session.refresh(treinoexercicio)
+    session.flush()
 
-    return treinoexercicio
+    series = session.query(Series).join(Treino_Exercicio, Series.id_treino_exercicio == Treino_Exercicio.id).filter(Treino_Exercicio.id_exercicio == exercicio.id).all()
+
+    novasseries = []
+
+    for s in series:
+        newserie = Series(numero= s.numero, id_treino_exercicio=newexercicio.id, peso= s.peso)
+
+        session.add(newserie)
+        session.flush()
+
+        novasseries.append(newserie)
+
+    session.commit()
+
+    return {
+        "Treino_Exercicio": treinoexercicio,
+        "Exercicio": newexercicio,
+        "Series": novasseries
+    }
 
 @training_router.delete("/training/{id_treino}/exrcicio/{id_exercicio}")
 async def ExcluirExercicio(id_treino: int, id_exercicio: int, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
@@ -219,19 +300,73 @@ async def ExcluirExercicio(id_treino: int, id_exercicio: int, instrutor: Instrut
     if not treinoexercicio:
             raise HTTPException(status_code=409, detail="Exercico não existe neste treino!")
 
+    series = session.query(Series).filter(Series.id_treino_exercicio == treinoexercicio.id).all()
+
+    for s in series:
+        session.delete(s)
+
     session.delete(treinoexercicio)
     session.commit()
 
     return{"Exercicio removido do treino com sucesso!"}
 
+
 @training_router.delete("/training/{id}", status_code=200)
-async def ExcluirTreino(id, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
+async def ExcluirTreino(
+    id: int,
+    instrutor: Instrutor = Depends(VerificarTokenInstrutor),
+    session = Depends(sessao)
+):
     treino = VerificarTreino(id, session)
 
     if not treino:
-        raise HTTPException(status_code=400, detail="Treino não encontrado!")
+        raise HTTPException(
+            status_code=404,
+            detail="Treino não encontrado!"
+        )
 
-    session.delete(treino)
-    session.commit()
+    try:
+        # Buscar associações entre treino e exercícios
+        exercicios_treino = session.query(Treino_Exercicio).filter(
+            Treino_Exercicio.id_treino == treino.id
+        ).all()
 
-    return{"Treino excluído com sucesso!"}
+        for e in exercicios_treino:
+
+            # Excluir séries
+            series = session.query(Series).filter(
+                Series.id_treino_exercicio == e.id
+            ).all()
+
+            for s in series:
+                session.delete(s)
+
+            # Excluir cópia do exercício
+            exercicio = VerificarExercicio(e.id_exercicio, session)
+
+            if exercicio:
+                session.delete(exercicio)
+
+            # Excluir associação
+            session.delete(e)
+
+        # Excluir vínculos com usuários
+        treino_usuario = session.query(Treino_Usuario).filter(
+            Treino_Usuario.id_treino == treino.id
+        ).all()
+
+        for tu in treino_usuario:
+            session.delete(tu)
+
+        # Excluir treino
+        session.delete(treino)
+
+        session.commit()
+
+        return {
+            "mensagem": "Treino, exercícios, séries e associações excluídos com sucesso!"
+        }
+
+    except Exception:
+        session.rollback()
+        raise

@@ -43,7 +43,6 @@ class MatriculaEntrada(BaseModel):
 class SeriesEntrada(BaseModel):
     numero: int = 3
     peso: float = 0
-    id_treino_exercicio: int
 
 class AlterarPerfil(BaseModel):
     nome: str | None = None
