@@ -88,17 +88,42 @@ async def CriarTreinoPadrão(dados: TreinoCompletoEntrada, instrutor: Instrutor 
                 session.add(series)
                 session.flush()
 
-            novasseries.append(series)
+                novasseries.append(series)
             novosexercicios.append({
-                "exercicio": exercicio,
+                "exercicio": newexercicio,
                 "series": novasseries
             })
 
         session.commit()
 
         return {
-            "treino": treino,
-            "exercicios": novosexercicios
+            "treino": {
+                "id": treino.id,
+                "nome": treino.nome,
+                "objetivo": treino.objetivo,
+                "descricao": treino.descricao,
+                "padrao": treino.padrao
+            },
+            "exercicios": [
+                {
+                    "exercicio": {
+                        "id": item["exercicio"].id,
+                        "nome": item["exercicio"].nome,
+                        "grupo": item["exercicio"].grupo,
+                        "imagem": item["exercicio"].imagem,
+                        "video": item["exercicio"].video
+                    },
+                    "series": [
+                        {
+                            "id": serie.id,
+                            "numero": serie.numero,
+                            "peso": serie.peso
+                        }
+                        for serie in item["series"]
+                    ]
+                }
+                for item in novosexercicios
+            ]
         }
 
     except Exception:
@@ -140,7 +165,10 @@ async def CriarTreinoPersonalizado(id_usuario, dados: TreinoCompletoEntrada, ins
                 session.add(serie)
 
                 novasseries.append(serie)
-            novosexercicios.append(exercicio, serie)
+            novosexercicios.append({
+                "exercicio": exercicio,
+                "series": novasseries
+            })
 
         usuario = VerificarUsuario(id_usuario, session)
 
@@ -151,9 +179,34 @@ async def CriarTreinoPersonalizado(id_usuario, dados: TreinoCompletoEntrada, ins
 
 
         return {
-            "aluno": treinoaluno.id_usuario,
-            "treino": treino,
-            "exercicio": novosexercicios
+            "id_usuario": usuario.id,
+            "treino": {
+                "id": treino.id,
+                "nome": treino.nome,
+                "objetivo": treino.objetivo,
+                "descricao": treino.descricao,
+                "padrao": treino.padrao
+            },
+            "exercicios": [
+                {
+                    "exercicio": {
+                        "id": item["exercicio"].id,
+                        "nome": item["exercicio"].nome,
+                        "grupo": item["exercicio"].grupo,
+                        "imagem": item["exercicio"].imagem,
+                        "video": item["exercicio"].video
+                    },
+                    "series": [
+                        {
+                            "id": serie.id,
+                            "numero": serie.numero,
+                            "peso": serie.peso
+                        }
+                        for serie in item["series"]
+                    ]
+                }
+                for item in novosexercicios
+            ]
         }
 
     except Exception:

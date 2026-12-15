@@ -1,5 +1,4 @@
 from fastapi import APIRouter, Depends, HTTPException
-
 from models import Exercicio, Instrutor
 from schemas import ExercicioEntrada, ExercicioAtualizar
 from dependecis import sessao, VerificarTokenInstrutor

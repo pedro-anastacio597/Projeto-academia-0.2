@@ -1,7 +1,7 @@
 from fastapi import HTTPException, Depends, APIRouter
 from models import Comentario, Instrutor
 from schemas import ComentarioEntrada
-from dependecis import VerificarInstrutor, VerificarTokenUsuarioOuInstrutor, sessao
+from dependecis import VerificarTokenInstrutor, VerificarTokenUsuarioOuInstrutor, sessao
 from verifications import VerificarComentario
 from datetime import datetime
 
@@ -14,20 +14,20 @@ async def ListarComentarios(session = Depends(sessao), usuario = Depends(Verific
     return comentarios
 
 @comment_router.post("/comment", status_code=200)
-async def CriarComentario(dados: ComentarioEntrada, instrutor: Instrutor = Depends(VerificarInstrutor), session = Depends(sessao)):
+async def CriarComentario(dados: ComentarioEntrada, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
     data = datetime.now()
     dataformatada = data.replace(second=0, microsecond=0)
 
     comentario = Comentario(texto= dados.texto, id_instrutor= instrutor.id, data_criacao=dataformatada)
 
     session.add(comentario)
-    session.commit
-    session.refresh()
+    session.commit()
+    session.refresh(comentario)
 
     return comentario
 
 @comment_router.patch("/comment/{id}", status_code=200)
-async def AlterarComentario(id: int, texto: str, instrutor: Instrutor = Depends(VerificarInstrutor), session = Depends(sessao)):
+async def AlterarComentario(id: int, texto: str, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
 
     comentario = VerificarComentario(id, session)
 
@@ -40,14 +40,14 @@ async def AlterarComentario(id: int, texto: str, instrutor: Instrutor = Depends(
     elif not texto:
         raise HTTPException(status_code=400, detail="Envie um comentário!")
 
-    comentario.texto(texto)
+    comentario.texto = texto
     session.commit()
     session.refresh(comentario)
 
     return comentario
 
 @comment_router.delete("/comment/{id}/excluircomentario", status_code=200)
-async def Excluicomentario(id: int, instrutor: Instrutor = Depends(VerificarInstrutor), session = Depends(sessao)):
+async def Excluicomentario(id: int, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
     comentario = VerificarComentario(id, session)
 
     if not comentario:

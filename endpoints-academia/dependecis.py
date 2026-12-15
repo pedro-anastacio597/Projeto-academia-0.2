@@ -49,7 +49,7 @@ def VerificarTokenUsuario(token: str = Depends(oauth2_usuario), session = Depend
     try:
         dictinfo = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
 
-        if dictinfo.get("token_type") != "access":
+        if dictinfo.get("tipo_token") != "access":
             raise HTTPException(status_code=401, detail="Utilize um Access Token!")
         
         id_usuario = int(dictinfo.get("sub"))
@@ -71,7 +71,7 @@ def VerificarTokenInstrutor(token: str = Depends(oauth2_instrutor), session = De
     try:
         dictinfo = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
 
-        if dictinfo.get("token_type") != "access":
+        if dictinfo.get("tipo_token") != "access":
             raise HTTPException(status_code=401, detail="Utilize um Access Token!")
         
         id_usuario = int(dictinfo.get("sub"))

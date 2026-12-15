@@ -113,6 +113,3 @@ class AvaliacaoFisicaEntrada(BaseModel):
 
 class ComentarioEntrada(BaseModel):
     texto: str
-
-class CurtidaEntrada(BaseModel):
-    id_comentario: int

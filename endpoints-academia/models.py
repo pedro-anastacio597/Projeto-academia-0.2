@@ -333,6 +333,11 @@ class Curtida(Base):
         back_populates= "curtida"
     )
 
+    comentario = relationship(
+        "Comentario",
+        back_populates= "curtida"
+    )
+
     def __init__(self, id_comentario, id_usuario = None, id_instrutor = None):
         self.id_usuario = id_usuario
         self.id_instrutor = id_instrutor
