@@ -1,0 +1,468 @@
+
+========== instructor_router.py ==========
+
+diff --git "a/.\\routers\\instructor_router.py" "b/C:\\Users\\pedro\\AppData\\Local\\Temp\\instructor_router.py"
+index f5e0bf1..f18836a 100644
+--- "a/.\\routers\\instructor_router.py"
++++ "b/C:\\Users\\pedro\\AppData\\Local\\Temp\\instructor_router.py"
+@@ -9,7 +9,7 @@ from verifications import VerificarInstrutor
+ instructor_router = APIRouter(tags= ["instructor"])
+ 
+ @instructor_router.get("/instructor", status_code=200)
+-async def ListarInstrutores(instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
++async def ListarInstrutores(instrutor: Instrutor = Depends(VerificarInstrutor), session = Depends(sessao)):
+     if not instrutor.administrador:
+         raise HTTPException(status_code=400, detail="Acesso negado")
+ 
+@@ -18,7 +18,7 @@ async def ListarInstrutores(instrutor: Instrutor = Depends(VerificarTokenInstrut
+     return instrutores
+ 
+ @instructor_router.get("/instrutor", status_code=200)
+-async def BuscarInstrutor(instrutor: Instrutor = Depends(VerificarTokenInstrutor) ,session = Depends(sessao), nome:str = None, email: str = None, telefone: str = None, sexo: str = None, cpf: str = None):
++async def BuscarInstrutor(nome:str = None, email: str = None, telefone: str = None, sexo: str = None, cpf: str = None, instrutor: Instrutor = Depends(VerificarInstrutor) ,session = Depends(sessao)):
+ 
+     if not instrutor.administrador:
+         raise HTTPException(status_code=400, detail="Acesso negado")
+@@ -57,14 +57,11 @@ async def BuscarInstrutor(instrutor: Instrutor = Depends(VerificarTokenInstrutor
+     return resultado
+     
+ @instructor_router.post("/instrutor", status_code=200)
+-async def CriarInstrutor(dados: InstrutorEntrada, instruc: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
+-    if not instruc.administrador:
+-        raise HTTPException(status_code=400, detail="Acesso negado")
+-
++async def CriarInstrutor(dados: InstrutorEntrada, session = Depends(sessao)):
+     instrutor = session.query(Instrutor).filter(Instrutor.email == dados.email).first()
+ 
+     if instrutor:
+-        raise HTTPException(status_code=404, detail= "Email j├í cadastrado!")
++        raise HTTPException(status_code=404, detail= "Email jÔö£├¡ cadastrado!")
+ 
+     dados.senha = bcrypt_context.hash(dados.senha)
+ 
+@@ -116,7 +113,7 @@ async def EditarPerfil(dados: AlterarPerfil, senhaautual: str | None = None, int
+ async def ExcluirInstrtutor(id: int, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
+     i = VerificarInstrutor(id, session)
+     if not i:
+-        raise HTTPException(status_code=400, detail="Instrutor n├úo encontrado!")
++        raise HTTPException(status_code=400, detail="Instrutor nÔö£├║o encontrado!")
+     
+     elif instrutor.administrador == False:
+         raise HTTPException(status_code=404, detail= "Acesso negado!")
+@@ -129,16 +126,7 @@ async def ExcluirInstrtutor(id: int, instrutor: Instrutor = Depends(VerificarTok
+         session.rollback()
+         raise HTTPException(
+             status_code=500,
+-            detail="Erro ao excluir usu├írio!"
++            detail="Erro ao excluir usuÔö£├¡rio!"
+         )
+ 
+-    return{"Instrutor exclu├¡do com sucesso!"}
+-
+-@instructor_router.get("/refresh", status_code=200)
+-async def RenovarRefreshToken(user: Instrutor = Depends(VerificarTokenInstrutor)):
+-    refreshtoken = CriarRefreshToken(user.id, "instrutor")
+-
+-    return {
+-        "refresh token": refreshtoken,
+-        "token type": "Bearer"
+-    }
+\ No newline at end of file
++    return{"Instrutor excluÔö£┬ído com sucesso!"}
+
+========== matriculation_router.py ==========
+
+diff --git "a/.\\routers\\matriculation_router.py" "b/C:\\Users\\pedro\\AppData\\Local\\Temp\\matriculation_router.py"
+index 469c3dc..7dd4c43 100644
+--- "a/.\\routers\\matriculation_router.py"
++++ "b/C:\\Users\\pedro\\AppData\\Local\\Temp\\matriculation_router.py"
+@@ -19,7 +19,7 @@ async def BuscarMatricular(id:int, user = Depends(VerificarTokenUsuarioOuInstrut
+     matricula = session.query(Matricula).filter(Matricula.id_usuario == id).first()
+ 
+     if not matricula:
+-        raise HTTPException(status_code=400, detail="Matricula n├úo eoncontrada!")
++        raise HTTPException(status_code=400, detail="Matricula nÔö£├║o eoncontrada!")
+ 
+     elif isinstance(user, Usuario) and user.id != matricula.id_usuario:  
+         raise HTTPException(status_code=400, detail="Acesso negado!")
+@@ -40,7 +40,7 @@ async def CriarMatricula(dados: MatriculaEntrada, datavencimento: str, datapagam
+     m = session.query(Matricula).filter(Matricula.id_usuario == dados.id_usuario).first()
+ 
+     if m:
+-        raise HTTPException(status_code=404, detail="Matricula j├í existe!")
++        raise HTTPException(status_code=404, detail="Matricula jÔö£├¡ existe!")
+     
+     dataatual = datetime.now()
+ 
+@@ -89,7 +89,7 @@ async def Renovar(id: int, instrutor: Instrutor = Depends(VerificarTokenInstruto
+     matricula = VerificarMatricula(id, session)
+ 
+     if not matricula:
+-        raise HTTPException(status_code=404, detail="Matricula n├úo encontrada!")
++        raise HTTPException(status_code=404, detail="Matricula nÔö£├║o encontrada!")
+ 
+     dataatual = datetime.now()
+     
+@@ -105,12 +105,14 @@ async def Renovar(id: int, instrutor: Instrutor = Depends(VerificarTokenInstruto
+     return matricula
+ 
+ @matriculation_router.patch("/matriculation/{user.id_usuario}")
+-async def Vencimento(id: int, user: Usuario = Depends(VerificarTokenUsuarioOuInstrutor), session = Depends(sessao)):    
++async def Vencimento(id: int, user: Usuario = Depends(VerificarTokenUsuarioOuInstrutor), session = Depends(sessao)):
++<<<<<<< HEAD:endpoints-academia/routers/matriculation_router.py
++    
+     matricula = VerificarMatricula(id, session)
+     diasrestantes = (matricula.datavencimento - date.today()).days
+ 
+     if not matricula:
+-        raise HTTPException(status_code=404, detail="Matricula n├úo encontrada!")
++        raise HTTPException(status_code=404, detail="Matricula nÔö£├║o encontrada!")
+ 
+     elif isinstance(id, Usuario):
+         if user.id != matricula.id_usuario:
+@@ -125,12 +127,12 @@ async def Vencimento(id: int, user: Usuario = Depends(VerificarTokenUsuarioOuIns
+ 
+     elif 5>= diasrestantes > 0:
+         matricula.status = "Vencendo"
+-
++=======
+     matricula = VerificarMatricula(id, session)
+     diasrestantes = (matricula.datavencimento - date.today()).days
+ 
+     if not user:
+-        raise HTTPException(status_code=409, detail="Token inv├ílido!")
++        raise HTTPException(status_code=409, detail="Token invÔö£├¡lido!")
+ 
+     if matricula.datapagamento == None:
+         if date.today() > matricula.datapagamento:
+@@ -151,15 +153,25 @@ async def Desativarconta(id: int, instrutor: Instrutor = Depends(VerificarTokenI
+         raise HTTPException(status_code=404, detail="Acesso negado")
+ 
+     matircula.status("Cancelado")
++>>>>>>> 5c87bdd5d8f16500cd9fa3893897a44149e5b900:endpoints-academia/matriculation_router.py
++
++    return matircula
++
++@matriculation_router.post("/matriculation/{matricula.id_usuario}/Alterarstutas", status_code=200)
++async def Desativarconta(id: int, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
++    matircula = VerificarMatricula(id, session)
++
++    matircula.status("Cancelado")
+ 
+     return matircula
+ 
++
+ @matriculation_router.delete("/matriculation/{id}/Excluir", status_code=200)
+ async def ExcluirMatricula(id: int, user: Usuario = Depends(VerificarTokenUsuario), session =Depends(sessao)):
+     matricula = VerificarMatricula(id, session)
+ 
+     if not matricula:
+-        raise HTTPException(status_code=404, detail="A matricula n├úo existe!")
++        raise HTTPException(status_code=404, detail="A matricula nÔö£├║o existe!")
+ 
+     if matricula.id_usuario != user.id:
+         raise HTTPException(status_code=404, detail="Acesso negado!")
+@@ -169,4 +181,4 @@ async def ExcluirMatricula(id: int, user: Usuario = Depends(VerificarTokenUsuari
+ 
+     return{"Matricula excluida com sucesso!"}
+ 
+-    
+\ No newline at end of file
++    
+
+========== plan_router.py ==========
+
+diff --git "a/.\\routers\\plan_router.py" "b/C:\\Users\\pedro\\AppData\\Local\\Temp\\plan_router.py"
+index f89eb37..53b708f 100644
+--- "a/.\\routers\\plan_router.py"
++++ "b/C:\\Users\\pedro\\AppData\\Local\\Temp\\plan_router.py"
+@@ -1,6 +1,19 @@
+ from fastapi import HTTPException, Depends, APIRouter
+ from dependecis import sessao
+-from models import Plano
+-from schemas import PlanoEntrada
++from schemas import Plano
++from models import PlanoEntrada
+ 
+ plan_router = APIRouter(tags=["plan"])
++
++@plan_router.get("/plans", status_code=200)
++async def ListarPlanos(session = Depends(sessao)):
++    planos = session.quey(Plano).all
++
++    return planos
++
++@plan_router.get("/plan", status_code=200)
++
++
++@plan_router.post("plan", status_code=200)
++async def CriarPlano(dados: PlanoEntrada, session = Depends(sessao)):
++    
+
+========== sereis_router.py ==========
+
+diff --git "a/.\\routers\\sereis_router.py" "b/C:\\Users\\pedro\\AppData\\Local\\Temp\\sereis_router.py"
+index cc0d4d4..4ab5257 100644
+--- "a/.\\routers\\sereis_router.py"
++++ "b/C:\\Users\\pedro\\AppData\\Local\\Temp\\sereis_router.py"
+@@ -9,11 +9,11 @@ series_router = APIRouter(tags=["series"])
+ @series_router.get("/seriess", status_code=200)
+ 
+ @series_router.post("/series/{dados.id_treino_exercicio}", status_code=200)
+-async def CriarSeries(dados: SeriesEntrada, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
++async def CriarSeries(dados = SeriesEntrada, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
+     treino_exercicio = session.query(Treino_Exercicio).filter(Treino_Exercicio.id == dados.id_treino_exercicio).first()
+ 
+     if not treino_exercicio:
+-        raise HTTPException(status_code=400, detail="Treino n├úo encontrado")
++        raise HTTPException(status_code=400, detail="Treino nÔö£├║o encontrado")
+ 
+     for n in range(0, dados.numero):
+ 
+@@ -30,7 +30,7 @@ async def AlterarPeso(id_serie: int, peso: int, user = Depends(VerificarTokenIns
+     serie = VerificarSerie(id, session)
+ 
+     if not serie:
+-        raise HTTPException(status_code=400, detail="Serie n├úo encotrada!")
++        raise HTTPException(status_code=400, detail="Serie nÔö£├║o encotrada!")
+ 
+ 
+     u = session.query(Usuario).join(Treino_Usuario, Usuario.id == Treino_Usuario.id_usuario).join(Treino, Treino_Usuario.id_treino == Treino.id).join(Treino_Exercicio, Treino.id == Treino_Exercicio.id_treino).join(Series, Series.id_treino_exercicio == Treino_Exercicio.id).filter(Series.id == id_serie).first()
+@@ -51,7 +51,7 @@ async def Excluirserie(id: int, instrutor: Instrutor = Depends(VerificarTokenIns
+     serie = VerificarSerie(id, session)
+ 
+     if not serie:
+-        raise HTTPException(status_code=400, detail="Serie n├úo encontrada!")
++        raise HTTPException(status_code=400, detail="Serie nÔö£├║o encontrada!")
+ 
+     series = session.query(Series).filter(Series.id_treino_exercicio == serie.id_treino_exercicio).all()
+ 
+@@ -62,4 +62,4 @@ async def Excluirserie(id: int, instrutor: Instrutor = Depends(VerificarTokenIns
+     session.delete(serie)
+     session.commit()
+ 
+-    return{"Serie exclu├¡da com sucesso!"}
+\ No newline at end of file
++    return{"Serie excluÔö£┬ída com sucesso!"}
+
+========== training_router.py ==========
+
+diff --git "a/.\\routers\\training_router.py" "b/C:\\Users\\pedro\\AppData\\Local\\Temp\\training_router.py"
+index 9636a62..77e9a15 100644
+--- "a/.\\routers\\training_router.py"
++++ "b/C:\\Users\\pedro\\AppData\\Local\\Temp\\training_router.py"
+@@ -25,8 +25,24 @@ async def BuscarTreino(id_usuario, user = Depends(VerificarTokenUsuarioOuInstrut
+ 
+     return tabelatreino
+ 
++
++@training_router.post("/traning", status_code=200)
++async def CriarTreino(dados: TreinoEntrada, id_usuario:int, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
++    newtraining = Treino(**dados.model_dump())
++
++    session.add(newtraining)
++    session.commit()
++    session.refresh(newtraining)
++
++    treino_usuario = Treino_Usuario(newtraining.id, id_usuario)
++
++    session.add(treino_usuario)
++    session.commit()
++
++    return newtraining
++
+ @training_router.post("/treino/completo", status_code=200)
+-async def CriarTreinoPadr├úo(dados: TreinoCompletoEntrada, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
++async def CriarTreinoPadrÔö£├║o(dados: TreinoCompletoEntrada, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
+     try:
+         treino = Treino(
+             nome=dados.nome,
+@@ -42,7 +58,7 @@ async def CriarTreinoPadr├úo(dados: TreinoCompletoEntrada, instrutor: Instrutor
+             exercicio = VerificarExercicio(exercicios_dados.id_exercicio, session)
+ 
+             if not exercicio:
+-                raise HTTPException(status_code=400, detail="Excercicio n├úo encontrado!")
++                raise HTTPException(status_code=400, detail="Excercicio nÔö£├║o encontrado!")
+ 
+             treino_exercicio = Treino_Exercicio(id_treino= treino.id, id_exercicio= exercicio.id)
+ 
+@@ -60,7 +76,7 @@ async def CriarTreinoPadr├úo(dados: TreinoCompletoEntrada, instrutor: Instrutor
+ 
+ 
+         return {
+-            "mensagem": "Treino padr├úo criado com sucesso!",
++            "mensagem": "Treino padrÔö£├║o criado com sucesso!",
+             "treino": treino.id
+         }
+ 
+@@ -85,7 +101,7 @@ async def CriarTreinoPersonalizado(dados: TreinoCompletoEntrada, instrutor: Inst
+             exercicio = VerificarExercicio(exercicios_dados.id_exercicio, session)
+ 
+             if not exercicio:
+-                raise HTTPException(status_code=400, detail="Excercicio n├úo encontrado!")
++                raise HTTPException(status_code=400, detail="Excercicio nÔö£├║o encontrado!")
+ 
+             treino_exercicio = Treino_Exercicio(id_treino= treino.id, id_exercicio= exercicio.id)
+ 
+@@ -103,7 +119,7 @@ async def CriarTreinoPersonalizado(dados: TreinoCompletoEntrada, instrutor: Inst
+ 
+ 
+         return {
+-            "mensagem": "Treino padr├úo criado com sucesso!",
++            "mensagem": "Treino padrÔö£├║o criado com sucesso!",
+             "treino": treino.id
+         }
+ 
+@@ -117,9 +133,9 @@ async def AtribuirTreino(id_usuario, id_treino, instrutor: Instrutor = Depends(V
+     treino = VerificarTreino(id_treino, session)
+ 
+     if not user:
+-         raise HTTPException(status_code=404, detail="Usuario n├úo encontrado!")
++         raise HTTPException(status_code=404, detail="Usuario nÔö£├║o encontrado!")
+     elif not treino:
+-         raise  HTTPException(status_code=404, detail="Treino n├úo encontrado!")
++         raise  HTTPException(status_code=404, detail="Treino nÔö£├║o encontrado!")
+ 
+     novotreino = Treino(nome= treino.nome, objetivo= treino.objetivo, padrao=False, descricao= treino.descricao)
+ 
+@@ -164,7 +180,7 @@ async def AdicionarExercicio(id_treino: int, id_exercicio: int, instrutor: Instr
+             raise HTTPException(status_code=404, detail="Adicione treino e exericios validos!")
+ 
+     elif VerificarTreinoExercicio(id_treino, id_exercicio, session):
+-            raise HTTPException(status_code=409, detail="Exercico j├í existe neste treino!")
++            raise HTTPException(status_code=409, detail="Exercico jÔö£├¡ existe neste treino!")
+     
+     treinoexercicio = Treino_Exercicio(id_treino= id_treino, id_exercicio= id_exercicio)
+ 
+@@ -186,21 +202,13 @@ async def ExcluirExercicio(id_treino: int, id_exercicio: int, instrutor: Instrut
+     treinoexercicio = VerificarTreinoExercicio(id_treino, id_exercicio, session)
+ 
+     if not treinoexercicio:
+-            raise HTTPException(status_code=409, detail="Exercico n├úo existe neste treino!")
++            raise HTTPException(status_code=409, detail="Exercico nÔö£├║o existe neste treino!")
+ 
+     session.delete(treinoexercicio)
+     session.commit()
+ 
+     return{"Exercicio removido do treino com sucesso!"}
+ 
+-@training_router.delete("/training/{id}", status_code=200)
+-async def ExcluirTreino(id, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
+-    treino = VerificarTreino(id, session)
+-
+-    if not treino:
+-        raise HTTPException(status_code=400, detail="Treino n├úo encontrado!")
+ 
+-    session.delete(treino)
+-    session.commit()
+ 
+-    return{"Treino exclu├¡do com sucesso!"}
+\ No newline at end of file
++    
+
+========== user_router.py ==========
+
+diff --git "a/.\\routers\\user_router.py" "b/C:\\Users\\pedro\\AppData\\Local\\Temp\\user_router.py"
+index 84869c9..0bd586f 100644
+--- "a/.\\routers\\user_router.py"
++++ "b/C:\\Users\\pedro\\AppData\\Local\\Temp\\user_router.py"
+@@ -1,14 +1,19 @@
+ from fastapi import HTTPException, APIRouter,Depends
++<<<<<<< HEAD:endpoints-academia/routers/user_router.py
+ from dependecis import sessao, VerificarTokenUsuario, CriarAccessToken, CriarRefreshToken, VerificarTokenUsuarioOuInstrutor, VerificarTokenInstrutor
+ from models import Usuario, Instrutor
+ from schemas import UsuarioEntrada, AlterarPerfil
+ from config import bcrypt_context
+ from fastapi.security import OAuth2PasswordRequestForm
++=======
+ from dependecis import sessao, VerificarTokenUsuario, CriarAccessToken, CriarRefreshToken, VerificarTokenInstrutor
++from database import Usuario, Instrutor
++from models import UsuarioEntrada, AlterarPerfil
+ from config import bcrypt_context
+ from fastapi.security import OAuth2PasswordRequestForm
+ from verifications import VerificarExcluir
+ from sqlalchemy import func
++>>>>>>> 5c87bdd5d8f16500cd9fa3893897a44149e5b900:endpoints-academia/user_router.py
+ 
+ user_router = APIRouter(tags=["user"])
+ 
+@@ -19,6 +24,7 @@ async def  ListarUsuarios(intrustor: Instrutor = Depends(VerificarTokenInstrutor
+     return usuarios
+ 
+ @user_router.get("/usuario/", status_code=200)
++<<<<<<< HEAD:endpoints-academia/routers/user_router.py
+ async def BuscarUsuario(nome: str = None, email: str =None, telefone: str = None, sexo: str = None, cpf: str = None, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
+     filtros = []
+ 
+@@ -52,7 +58,7 @@ async def BuscarUsuario(nome: str = None, email: str =None, telefone: str = None
+         )
+ 
+     return resultado
+-
++=======
+ async def BuscarUsuario(nome: str, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
+     if instrutor:
+         raise HTTPException(status_code=404, detail="Acesso negado, realize o login!")
+@@ -63,13 +69,14 @@ async def BuscarUsuario(nome: str, instrutor: Instrutor = Depends(VerificarToken
+         return("Nenhum usuario encontrado")
+     else:
+         return user
++>>>>>>> 5c87bdd5d8f16500cd9fa3893897a44149e5b900:endpoints-academia/user_router.py
+ 
+ @user_router.post("/usuario", status_code=200)
+-async def Cadastro(dados: UsuarioEntrada, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session= Depends(sessao)):
++async def Cadastro(dados: UsuarioEntrada, session= Depends(sessao)):
+     email = session.query(Usuario).filter(Usuario.email == dados.email).first()
+ 
+     if email:
+-        raise HTTPException(409, "email j├í existe!")
++        raise HTTPException(409, "email jÔö£├¡ existe!")
+ 
+     dados.senha= bcrypt_context.hash(dados.senha)
+ 
+@@ -123,8 +130,9 @@ async def EditarPerfil(dados: AlterarPerfil, senhaautual: str | None = None, use
+     return user
+ 
+ @user_router.delete("/usuario/{id}/deletarperfil", status_code=200)
+-async def ExcluirUsuario(id: int, user = Depends(VerificarTokenUsuarioOuInstrutor), session = Depends(sessao)):
+-    
++async def ExcluirUsuario(id: int, user: Usuario= Depends(VerificarTokenUsuarioOuInstrutor), session = Depends(sessao)):
++    u = session.query(Usuario).filter(Usuario.id == id).first()
++
+     if isinstance(user, Usuario):
+         if user.id != id:
+             raise HTTPException(status_code=400, detail="Acesso negado")
+@@ -133,11 +141,6 @@ async def ExcluirUsuario(id: int, user = Depends(VerificarTokenUsuarioOuInstruto
+         if not user.administrador:
+             raise HTTPException(status_code=404, detail="Acesso negado")
+ 
+-    u = session.query(Usuario).filter(Usuario.id == id).first()
+-
+-    if not u:
+-        raise HTTPException(status_code=400, detail="Usuario n├úo encontrado!")
+-
+     try:
+         session.delete(u)
+         session.commit()
+@@ -146,14 +149,18 @@ async def ExcluirUsuario(id: int, user = Depends(VerificarTokenUsuarioOuInstruto
+         session.rollback()
+         raise HTTPException(
+             status_code=500,
+-            detail="Erro ao excluir usu├írio!"
++            detail="Erro ao excluir usuÔö£├¡rio!"
+         )
+ 
+-    return{"usu├írio exclu├¡do com sucesso!"}
++    session.delete(u)
++    session.commit()
++
++    return{"usuÔö£├¡rio excluÔö£┬ído com sucesso!"}
++
+ 
+ @user_router.get("/refresh", status_code=200)
+ async def RenovarRefreshToken(user: Usuario = Depends(VerificarTokenUsuario)):
+-    refreshtoken = CriarRefreshToken(user.id, "usuario")
++    refreshtoken = CriarRefreshToken(user.id)
+ 
+     return {
+         "refresh token": refreshtoken,
