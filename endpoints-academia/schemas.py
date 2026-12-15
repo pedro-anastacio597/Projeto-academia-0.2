@@ -110,3 +110,9 @@ class AvaliacaoFisicaEntrada(BaseModel):
     panturrilhadireita: float | None = 0
     id_usuario: int
     problemas_fisicos: list[ProblemaFisicoEntrada] = []
+
+class ComentarioEntrada(BaseModel):
+    texto: str
+
+class CurtidaEntrada(BaseModel):
+    id_comentario: int

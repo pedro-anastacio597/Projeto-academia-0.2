@@ -44,6 +44,12 @@ class Usuario(Base):
         cascade= "all"
     )
 
+    curtida = relationship(
+        "Curtida",
+        back_populates= "usuario",
+        cascade= "all"
+    )
+
 
     def __init__(self, nome, email, senha, sexo, cpf =None, telefone = None, foto = None):
         self.nome = nome
@@ -66,6 +72,11 @@ class Instrutor(Base):
     cpf= Column("cpf", String, nullable=False)
     administrador = Column("administrador", Boolean, nullable= True)
 
+    comentario = relationship(
+        "Comentario",
+        back_populates= "instrutor",
+        cascade= "all"
+    )
 
     def __init__(self, nome, email, senha, cpf =None, telefone = None, administrador = False):
             self.nome = nome
@@ -285,6 +296,47 @@ class ProblemaFisico(Base):
     def __init__(self, descricao):
         self.descricao = descricao
 
+class Comentario(Base):
+    __tablename__ = "comentario"
+
+    id =  Column("id", Integer, primary_key=True, autoincrement=True)
+    texto = Column("texto,", String, nullable=False)
+    id_instrutor = Column("id_instrutor", Integer, ForeignKey("instrutor.id"), nullable=False)
+    data_criacao = Column("data_criacao", Date, nullable=False)
+
+    instrutor =relationship(
+        "Instrutor",
+        back_populates= "comentario"
+    )
+
+    curtida = relationship(
+        "Curtida",
+        back_populates= "comentario",
+        cascade="all"
+    )
+
+    def __init__(self, texto, id_instrutor, data_criacao):
+        self.texto = texto
+        self.id_instrutor = id_instrutor
+        self.data_criacao = data_criacao
+
+class Curtida(Base):
+    __tablename__ = "curtida"
+
+    id = Column("id", Integer, primary_key=True, autoincrement=True)
+    id_usuario = Column("id_usuario", Integer, ForeignKey("usuario.id"), nullable=True)
+    id_instrutor = Column("id_instrutor", Integer, ForeignKey("instrutor.id"), nullable=True)
+    id_comentario = Column("id_comentario", Integer, ForeignKey("comentario.id"), nullable=False)
+
+    usuario = relationship(
+        "Usuario",
+        back_populates= "curtida"
+    )
+
+    def __init__(self, id_comentario, id_usuario = None, id_instrutor = None):
+        self.id_usuario = id_usuario
+        self.id_instrutor = id_instrutor
+        self.id_comentario = id_comentario
 
 class Treino_Exercicio(Base):
     __tablename__ = "treino_exercicio"

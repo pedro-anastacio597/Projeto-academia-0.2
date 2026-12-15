@@ -1,5 +1,5 @@
 from fastapi import HTTPException
-from models import Instrutor, Usuario, Treino, Exercicio, Treino_Exercicio, Matricula, Series, Plano
+from models import Instrutor, Usuario, Treino, Exercicio, Treino_Exercicio, Matricula, Series, Plano, Comentario, Curtida
 from datetime import date, timedelta
 import calendar
 
@@ -56,6 +56,16 @@ def VerificarPlano(id, session):
     plano = session.query(Plano).filter(Plano.id == id).first()
 
     return plano
+
+def VerificarComentario(id, session):
+    comentario = session.query(Comentario).filter(Comentario.id == id).first()
+
+    return comentario
+
+def VerificarCurtida(id, session):
+    curtida = session.query(Curtida).filter(Curtida.id == id).first()
+
+    return curtida
 
 def AdicionarMeses(data: date, quantidade: int):
 
