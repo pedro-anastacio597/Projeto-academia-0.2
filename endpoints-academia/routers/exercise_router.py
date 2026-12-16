@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from models import Exercicio, Instrutor
 from schemas import ExercicioEntrada, ExercicioAtualizar
-from dependecis import sessao, VerificarTokenInstrutor
+from dependecis import sessao, VerificarTokenInstrutor, VerificarTokenUsuarioOuInstrutor
 
 exercise_router = APIRouter(tags=["exercises"])
 
@@ -16,6 +16,7 @@ async def ListarExercicios(instruor: Instrutor = Depends(VerificarTokenInstrutor
 async def PesquisarExercicios(
     nome: str | None = None,
     grupo: str | None = None,
+    instrutor: Instrutor = Depends(VerificarTokenInstrutor),
     session=Depends(sessao),
 ):
     consulta = session.query(Exercicio)
@@ -27,7 +28,7 @@ async def PesquisarExercicios(
 
 
 @exercise_router.get("/exercises/{id}")
-async def BuscarExercicio(id: int, session=Depends(sessao)):
+async def BuscarExercicio(id: int, instrutor: Instrutor = Depends(VerificarTokenUsuarioOuInstrutor), session=Depends(sessao)):
     exercicio = session.query(Exercicio).filter(Exercicio.id == id).first()
     if exercicio is None:
         raise HTTPException(status_code=404, detail="Exerc├¡cio n├úo encontrado!")

@@ -7,11 +7,72 @@ from verifications import VerificarExercicio, VerificarTreino, VerificarTreinoEx
 training_router = APIRouter(tags=["trainings"])
 
 
-@training_router.get("/treino", status_code=200)
-async def listar_treinos(session = Depends(sessao), instrtutor: Instrutor = Depends(VerificarTokenInstrutor)): 
+@training_router.get("/training", status_code=200)
+async def listar_treinos(session=Depends(sessao), instrutor: Instrutor = Depends(VerificarTokenInstrutor)):
     treinos = session.query(Treino).all()
 
-    return treinos
+    novostreinos = []
+
+    for t in treinos:
+        exerciciotreino = session.query(Treino_Exercicio).filter(Treino_Exercicio.id_treino == t.id).all()
+
+        novosexercicios = []
+
+        for e in exerciciotreino:
+            exercicio = VerificarExercicio(e.id_exercicio, session)
+
+            series = session.query(Series).filter(
+                Series.id_treino_exercicio == e.id
+            ).all()
+
+            novosexercicios.append({
+                "treino_exercicio": e,
+                "exercicio": exercicio,
+                "series": series
+            })
+
+        novostreinos.append({
+            "treino": t,
+            "exercicios": novosexercicios
+        })
+
+    return [
+        {
+            "treino": {
+                "id": item["treino"].id,
+                "nome": item["treino"].nome,
+                "objetivo": item["treino"].objetivo,
+                "descricao": item["treino"].descricao,
+                "padrao": item["treino"].padrao
+            },
+            "exercicios": [
+                {
+                    "treino_exercicio": {
+                        "id": ex["treino_exercicio"].id,
+                        "id_treino": ex["treino_exercicio"].id_treino,
+                        "id_exercicio": ex["treino_exercicio"].id_exercicio
+                    },
+                    "exercicio": {
+                        "id": ex["exercicio"].id,
+                        "nome": ex["exercicio"].nome,
+                        "grupo": ex["exercicio"].grupo,
+                        "imagem": ex["exercicio"].imagem,
+                        "video": ex["exercicio"].video
+                    },
+                    "series": [
+                        {
+                            "id": s.id,
+                            "numero": s.numero,
+                            "peso": s.peso
+                        }
+                        for s in ex["series"]
+                    ]
+                }
+                for ex in item["exercicios"]
+            ]
+        }
+        for item in novostreinos
+    ]
 
 
 @training_router.get("/training/usuer/{id_usuario}", status_code=200)
@@ -26,27 +87,63 @@ async def BuscarTreino(id_usuario, user = Depends(VerificarTokenUsuarioOuInstrut
     novostreinos = []
 
     for t in treinos:
-        exerciciotreino = session.query(Exercicio).join(Exercicio, Treino_Exercicio.id_exercicio == Exercicio.id).filter(Treino_Exercicio == t.id).all()
+        exerciciotreino = session.query(Treino_Exercicio).filter(Treino_Exercicio.id_treino == t.id).all()
 
         novosexercicios = []
 
         for e in exerciciotreino:
-            exercicios = VerificarExercicio(e.id_exercicio, session)
+            exercicio = VerificarExercicio(e.id_exercicio, session)
 
             series = session.query(Series).filter(Series.id_treino_exercicio == e.id).all()
 
-        novosexercicios.append({
-            "treino_exercicio": e,
-            "exercicio": exercicios.id,
-            "series": series
+            novosexercicios.append({
+                "treino_exercicio": e,
+                "exercicio": exercicio,
+                "series": series
+            })
+ 
+        novostreinos.append({
+            "treino": t,
+            "exercicios": novosexercicios
         })
 
-    novostreinos.append({
-        "treino": t,
-        "exercicios": novosexercicios
-    })
-
-    return novostreinos
+    return [
+        {
+            "treino": {
+                "id": item["treino"].id,
+                "nome": item["treino"].nome,
+                "objetivo": item["treino"].objetivo,
+                "descricao": item["treino"].descricao,
+                "padrao": item["treino"].padrao
+            },
+            "exercicios": [
+                {
+                    "treino_exercicio": {
+                        "id": ex["treino_exercicio"].id,
+                        "id_treino": ex["treino_exercicio"].id_treino,
+                        "id_exercicio": ex["treino_exercicio"].id_exercicio
+                    },
+                    "exercicio": {
+                        "id": ex["exercicio"].id,
+                        "nome": ex["exercicio"].nome,
+                        "grupo": ex["exercicio"].grupo,
+                        "imagem": ex["exercicio"].imagem,
+                        "video": ex["exercicio"].video
+                    },
+                    "series": [
+                        {
+                            "id": s.id,
+                            "numero": s.numero,
+                            "peso": s.peso
+                        }
+                        for s in ex["series"]
+                    ]
+                }
+                for ex in item["exercicios"]
+            ]
+        }
+        for item in novostreinos
+    ]
 
 @training_router.post("/treino/completo", status_code=200)
 async def CriarTreinoPadrão(dados: TreinoCompletoEntrada, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
@@ -240,14 +337,14 @@ async def AtribuirTreino(id_usuario, id_treino, instrutor: Instrutor = Depends(V
         novosexercicios = []
 
         for e in exercicio_treino:
-            exercicio = VerificarExercicio(e.id, session)
+            exercicio = VerificarExercicio(e.id_exercicio, session)
 
             newexercicio = Exercicio(exercicio.nome, exercicio.grupo, exercicio.imagem, exercicio.video)
 
             session.add(newexercicio)
             session.flush()
 
-            novotreinoexercicio = Treino_Exercicio(novotreino.id, exercicio.id)
+            novotreinoexercicio = Treino_Exercicio(novotreino.id, newexercicio.id)
 
             session.add(novotreinoexercicio)
             session.flush()
@@ -277,9 +374,34 @@ async def AtribuirTreino(id_usuario, id_treino, instrutor: Instrutor = Depends(V
         session.refresh(treino_aluno)
 
         return {
-            "aluno": treino_aluno.id_usuario,
-            "treino": novotreino,
-            "exercicios": novosexercicios
+            "id_usuario": user.id,
+            "treino": {
+                "id": novotreino.id,
+                "nome": novotreino.nome,
+                "objetivo": novotreino.objetivo,
+                "descricao": novotreino.descricao,
+                "padrao": novotreino.padrao
+            },
+            "exercicios": [
+                {
+                    "exercicio": {
+                        "id": item["exercicio"].id,
+                        "nome": item["exercicio"].nome,
+                        "grupo": item["exercicio"].grupo,
+                        "imagem": item["exercicio"].imagem,
+                        "video": item["exercicio"].video
+                    },
+                    "series": [
+                        {
+                            "id": serie.id,
+                            "numero": serie.numero,
+                            "peso": serie.peso
+                        }
+                        for serie in item["series"]
+                    ]
+                }
+                for item in novosexercicios
+            ]
         }
     except Exception:
         session.rollback()
