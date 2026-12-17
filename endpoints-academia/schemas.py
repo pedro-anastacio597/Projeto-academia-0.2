@@ -113,3 +113,14 @@ class AvaliacaoFisicaEntrada(BaseModel):
 
 class ComentarioEntrada(BaseModel):
     texto: str
+
+
+class AttendanceCreate(BaseModel):
+    id_usuario: int
+    data_hora: date = None
+
+
+class AttendanceResponse(BaseModel):
+    id: int
+    id_usuario: int
+    data_hora: date

@@ -57,8 +57,8 @@ async def BuscarInstrutor(instrutor: Instrutor = Depends(VerificarTokenInstrutor
     return resultado
     
 @instructor_router.post("/instrutor", status_code=200)
-async def CriarInstrutor(dados: InstrutorEntrada, instruc: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
-    if not instruc.administrador:
+async def CriarInstrutor(dados: InstrutorEntrada, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
+    if not instrutor.administrador:
         raise HTTPException(status_code=400, detail="Acesso negado")
 
     instrutor = session.query(Instrutor).filter(Instrutor.email == dados.email).first()

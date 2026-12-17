@@ -21,9 +21,7 @@ async def listar_treinos(session=Depends(sessao), instrutor: Instrutor = Depends
         for e in exerciciotreino:
             exercicio = VerificarExercicio(e.id_exercicio, session)
 
-            series = session.query(Series).filter(
-                Series.id_treino_exercicio == e.id
-            ).all()
+            series = session.query(Series).filter(Series.id_treino_exercicio == e.id).all()
 
             novosexercicios.append({
                 "treino_exercicio": e,

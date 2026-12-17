@@ -1,31 +1,47 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from datetime import datetime, date
-
-from database import get_db
-from models.attendance import Attendance
-from schemas.attendance import AttendanceCreate, AttendanceResponse
+from dependecis import sessao
+from models import Presenca, Instrutor
+from schemas import AttendanceCreate, AttendanceResponse
+from dependecis import VerificarInstrutor, VerificarTokenUsuarioOuInstrutor
+from verifications import VerificarUsuario
 
 attendance_router = APIRouter(
-    prefix="/attendance",
     tags=["Attendance"]
 )
 
+@attendance_router.get("/attendance", status_code=200)
+async def ListarPresencas(instrutor: Instrutor = Depends(VerificarInstrutor), session = Depends(sessao)):
+    presencas = session.query(Presenca).al()
 
-@attendance_router.post("/", response_model=AttendanceResponse)
+    return presencas
+
+@attendance_router.get("/attendance/{id_usuario}", status_code=200)
+async def BuscarPresencas(id_usuario: int, usuario = Depends(VerificarTokenUsuarioOuInstrutor), session = Depends(sessao)):
+    usuario = (id_usuario, session)
+
+    if not usuario:
+        raise HTTPException(status_code=400, detail="Usuario não encontrado!")
+
+    presencas = session.query(Presenca).filter(Presenca.id_usuario == usuario.id).all()
+
+    return presencas
+
+@attendance_router.post("/attendance", response_model=AttendanceResponse)
 def create_attendance(
     attendance: AttendanceCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(sessao),
 ):
     # Verifica se já existe presença do aluno hoje
     attendance_date = attendance.attendance_date or datetime.now()
 
-    existing_attendance = db.query(Attendance).filter(
-        Attendance.user_id == attendance.user_id,
-        Attendance.attendance_date >= attendance_date.replace(
+    existing_attendance = db.query(Presenca).filter(
+        Presenca.user_id == attendance.user_id,
+        Presenca.attendance_date >= attendance_date.replace(
             hour=0, minute=0, second=0, microsecond=0
         ),
-        Attendance.attendance_date < attendance_date.replace(
+        Presenca.attendance_date < attendance_date.replace(
             hour=0, minute=0, second=0, microsecond=0
         ).replace(day=attendance_date.day) + __import__("datetime").timedelta(days=1)
     ).first()
@@ -36,7 +52,7 @@ def create_attendance(
             detail="Attendance already registered for this day."
         )
 
-    new_attendance = Attendance(
+    new_attendance = Presenca(
         user_id=attendance.user_id,
         attendance_date=attendance_date
     )
