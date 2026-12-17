@@ -4,7 +4,7 @@ from datetime import datetime, date
 from dependecis import sessao
 from models import Presenca, Instrutor, Usuario
 from schemas import AttendanceCreate, AttendanceResponse
-from dependecis import VerificarInstrutor, VerificarTokenUsuarioOuInstrutor
+from dependecis import VerificarTokenInstrutor, VerificarTokenUsuarioOuInstrutor, VerificarTokenUsuario
 from verifications import VerificarUsuario
 
 attendance_router = APIRouter(
@@ -12,7 +12,7 @@ attendance_router = APIRouter(
 )
 
 @attendance_router.get("/attendance", status_code=200)
-async def ListarPresencas(instrutor: Instrutor = Depends(VerificarInstrutor), session = Depends(sessao)):
+async def ListarPresencas(instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
     presencas = session.query(Presenca).al()
 
     return presencas
@@ -32,7 +32,7 @@ async def BuscarPresencas(id_usuario: int, usuario = Depends(VerificarTokenUsuar
 def create_attendance(
     attendance: AttendanceCreate,
     db: Session = Depends(sessao),
-    usariio: Usuario = Depends(VerificarUsuario)
+    usariio: Usuario = Depends(VerificarTokenUsuario)
 ):
     # Verifica se já existe presença do aluno hoje
     attendance_date = attendance.attendance_date or datetime.now()
