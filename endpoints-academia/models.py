@@ -1,6 +1,6 @@
 from sqlalchemy import create_engine, Column, String, Integer, ForeignKey, Date, Float, Boolean
 from sqlalchemy.orm import declarative_base, relationship
-from datetime import date
+from datetime import date, datetime
 
 db = create_engine("sqlite:///banco.db")
 
@@ -48,6 +48,12 @@ class Usuario(Base):
         "Curtida",
         back_populates= "usuario",
         cascade= "all"
+    )
+
+    presenca = relationship(
+        "Presenca",
+        back_populates= "usuario",
+        cascade ="all"
     )
 
 
@@ -409,3 +415,30 @@ class AvaliacaoFisica_ProblemaFisico(Base):
     )    
 
 Base.metadata.create_all(bind=db)
+
+class Presenca(Base):
+    __tablename__ = "presenca"
+
+    id = Column(Integer, primary_key=True, index=True)
+
+    id_usuario = Column(
+        Integer,
+        ForeignKey("usuario.id"),
+        nullable=False
+    )
+
+    data_hora = Column(
+        "data_hora",
+        Date,
+        default=date.today,
+        nullable=False
+    )
+
+    usuario = relationship(
+        "Usuario",
+        back_populates ="presenca"
+    )
+
+    def __init__(self, id_usuario, data_hora):
+        self.id_usuario = id_usuario
+        self.data_hora = data_hora

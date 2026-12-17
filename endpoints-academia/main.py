@@ -3,6 +3,7 @@ from fastapi import FastAPI
 app = FastAPI(title="Forja0.1")
 
 from routers.user_router import user_router
+from routers.attendance import attendance_router
 from routers.instructor_router import instructor_router
 from routers.training_router import training_router
 from routers.matriculation_router import matriculation_router
@@ -24,3 +25,4 @@ app.include_router(series_router)
 app.include_router(historic_router)
 app.include_router(comment_router)
 app.include_router(like_router)
+app.include_router(attendance_router)
