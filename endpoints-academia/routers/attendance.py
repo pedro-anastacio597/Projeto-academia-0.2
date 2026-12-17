@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from datetime import datetime, date
 from dependecis import sessao
-from models import Presenca, Instrutor
+from models import Presenca, Instrutor, Usuario
 from schemas import AttendanceCreate, AttendanceResponse
 from dependecis import VerificarInstrutor, VerificarTokenUsuarioOuInstrutor
 from verifications import VerificarUsuario
@@ -32,6 +32,7 @@ async def BuscarPresencas(id_usuario: int, usuario = Depends(VerificarTokenUsuar
 def create_attendance(
     attendance: AttendanceCreate,
     db: Session = Depends(sessao),
+    usariio: Usuario = Depends(VerificarUsuario)
 ):
     # Verifica se já existe presença do aluno hoje
     attendance_date = attendance.attendance_date or datetime.now()
