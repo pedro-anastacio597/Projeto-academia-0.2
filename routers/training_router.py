@@ -226,7 +226,7 @@ async def CriarTreinoPadrão(dados: TreinoCompletoEntrada, instrutor: Instrutor 
         raise
 
 @training_router.post("/treino/personalizado/{id_usuario}", status_code=200)
-async def CriarTreinoPersonalizado(id_usuario, dados: TreinoCompletoEntrada, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
+async def CriarTreinoPersonalizado(id_usuario: int, dados: TreinoCompletoEntrada, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
     try:
         treino = Treino(
             nome=dados.nome,
@@ -309,7 +309,7 @@ async def CriarTreinoPersonalizado(id_usuario, dados: TreinoCompletoEntrada, ins
         raise
 
 @training_router.post("/treino/padrao/{id_treino}/atribuir/{id_usuario}", status_code=200)
-async def AtribuirTreino(id_usuario, id_treino, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
+async def AtribuirTreino(id_usuario: int, id_treino: int, instrutor: Instrutor = Depends(VerificarTokenInstrutor), session = Depends(sessao)):
     user = VerificarUsuario(id_usuario, session)
     treino = VerificarTreino(id_treino, session)
 
