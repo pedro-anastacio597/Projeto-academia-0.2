@@ -29,3 +29,8 @@ app.include_router(like_router)
 app.include_router(attendance_router)
 
 CriarAdministador()
+
+
+@app.get("/health")
+def health_check():
+    return {"status": "ok"}
