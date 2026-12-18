@@ -74,7 +74,7 @@ async def listar_treinos(session=Depends(sessao), instrutor: Instrutor = Depends
 
 
 @training_router.get("/training/usuer/{id_usuario}", status_code=200)
-async def BuscarTreino(id_usuario, user = Depends(VerificarTokenUsuarioOuInstrutor), session = Depends(sessao)):
+async def BuscarTreino(id_usuario: int, user = Depends(VerificarTokenUsuarioOuInstrutor), session = Depends(sessao)):
     if isinstance(user, Usuario):
          if user.id != id_usuario:
               raise HTTPException(status_code=404, detail="Acesso negado!")
