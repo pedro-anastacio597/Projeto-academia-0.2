@@ -1,5 +1,6 @@
 from models import Instrutor
 from dependecis import sessao
+from config import bcrypt_context
 
 def CriarAdministador():
     gerador = sessao()
@@ -11,8 +12,9 @@ def CriarAdministador():
         if administrador:
             return
 
-        instrutor = Instrutor(nome= "Pedro Anastácio", email="pedro@gmail.com", senha= "123", cpf="13539419394", telefone="23184931019", administrador=True)
+        senha = bcrypt_context.hash("123")
 
+        instrutor = Instrutor(nome= "Pedro Anastácio", email="pedro@example.com", senha= senha, cpf="13539419394", telefone="23184931019", administrador=True)
         session.add(instrutor)
         session.commit()
 
